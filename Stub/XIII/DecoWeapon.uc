@@ -1,5 +1,5 @@
-// STUB di XIII.DecoWeapon: sedie, bottiglie e simili in mano.
+// STUB of XIII.DecoWeapon: chairs, bottles and the like held in hand.
 class DecoWeapon extends XIIIWeapon;
 
-var int memWeaponGroup;             // cosa riprende in mano dopo
+var int memWeaponGroup;             // what they take back in hand afterwards
 var bool membWeaponMode;

@@ -1,4 +1,4 @@
-// STUB di XIII.XIIITriggers.
+// STUB of XIII.XIIITriggers.
 class XIIITriggers extends Triggers;
 
 var bool bCanBeLocked;

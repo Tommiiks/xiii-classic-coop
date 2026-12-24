@@ -1,4 +1,4 @@
-// STUB di XIDPawn.IAController. Nel gioco vero XIII e' un XIIIPlayerPawn: il giocatore da combattere.
+// STUB of XIDPawn.IAController. In the real game XIII is a XIIIPlayerPawn: the player to fight.
 class IAController extends AIController;
 
 var Pawn XIII;

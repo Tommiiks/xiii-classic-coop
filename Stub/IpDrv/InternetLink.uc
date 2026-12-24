@@ -1,4 +1,4 @@
-// STUB di IpDrv.InternetLink: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of IpDrv.InternetLink: only what Coop uses. In the game the real package is loaded.
 class InternetLink extends InternetInfo;
 
 struct IpAddr

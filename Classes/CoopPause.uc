@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopPause: il menu di Esc durante la co-op. Chi ospita ferma il gioco per tutti e due.
+// CoopPause: the Esc menu during co-op. The host pauses the game for both.
 //=============================================================================
 class CoopPause extends CoopPage;
 
@@ -13,11 +13,11 @@ function CoopGameInfo Game()
 function Created()
 {
     Super.Created();
-    GoOn = AddButton(200, 165, 240, "Continua");
-    Keys = AddButton(200, 200, 240, "Comandi");
+    GoOn = AddButton(200, 165, 240, "Continue");
+    Keys = AddButton(200, 200, 240, "Controls");
     if (Game() != None)
-        Again = AddButton(200, 235, 240, "Riparti dal checkpoint");
-    Quit = AddButton(200, 270, 240, "Esci dalla partita");
+        Again = AddButton(200, 235, 240, "Restart from checkpoint");
+    Quit = AddButton(200, 270, 240, "Leave game");
 }
 
 function Close()
@@ -66,11 +66,11 @@ function Paint(Canvas C, float X, float Y)
     for (i = 0; i < Controls.Length; i++)
         XIIIButton(Controls[i]).bUseBorder = Controls[i] == FocusedControl;
     C.SetDrawColor(0, 0, 0, 255);
-    Print(C, "Campagna in due", 200, 135);
+    Print(C, "Campaign for two", 200, 135);
     if (Game() != None)
     {
-        Print(C, "Progressi salvati a ogni checkpoint", 200, 305);
-        Print(C, "Il tuo indirizzo in rete:" @ Game().Address(), 200, 322);
+        Print(C, "Progress is saved at every checkpoint", 200, 305);
+        Print(C, "Your network address:" @ Game().Address(), 200, 322);
     }
     C.SetDrawColor(255, 255, 255, 255);
 }

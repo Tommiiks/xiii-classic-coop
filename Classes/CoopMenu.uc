@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopMenu: Multigiocatore > Campagna in due. Chi ospita sceglie missione e checkpoint, l'altro si unisce.
+// CoopMenu: Multiplayer > Campaign for two. The host picks mission and checkpoint, the other joins.
 //=============================================================================
 class CoopMenu extends CoopPage;
 
@@ -11,9 +11,9 @@ var XIIIComboControl Mission, Point, Hard;
 var XIIIButton HostButton, JoinButton;
 var Texture tBg[5], tHigh;
 var string sBg[5];
-var string Maps[34], Titles[34], Hards[4];      // in ordine di storia
-var array<int> Ns;                  // i checkpoint raggiunti nella missione scelta, vedi CoopSave
-var int Shown;                      // la missione per cui e' riempito l'elenco dei checkpoint
+var string Maps[34], Titles[34], Hards[4];      // in story order
+var array<int> Ns;                  // the checkpoints reached in the chosen mission, see CoopSave
+var int Shown;                      // the mission the checkpoint list was filled for
 var string Status;
 
 function float RowY(int i)
@@ -59,24 +59,24 @@ function Created()
         tBg[i] = Texture(DynamicLoadObject(sBg[i], class'Texture'));
     tHigh = Texture(DynamicLoadObject("XIIIMenuStart.barreselectmenuoptadv", class'Texture'));
 
-    Who = AddEdit("Nome", class'CoopSave'.Default.Who, 12);
-    Mission = AddCombo("Missione");
+    Who = AddEdit("Name", class'CoopSave'.Default.Who, 12);
+    Mission = AddCombo("Mission");
     for (i = 0; i < ArrayCount(Titles); i++)
         Mission.AddItem(string(i + 1) $ "." @ Titles[i]);
     for (i = ArrayCount(Maps) - 1; i > 0; i--)
         if (class'CoopSave'.static.Under(class'CoopSave'.Default.Last, Maps[i]))
             break;
     Mission.SetSelectedIndex(i);
-    Point = AddCombo("Riprendi da");
+    Point = AddCombo("Resume from");
     Refresh();
-    Hard = AddCombo("Difficolt" $ Chr(224));
+    Hard = AddCombo("Difficulty");
     for (i = 0; i < ArrayCount(Hards); i++)
         Hard.AddItem(Hards[i]);
     Hard.SetSelectedIndex(Clamp(class'CoopSave'.Default.Difficulty, 0, 3));
-    HostButton = AddButton(LEFT_X + 60, RowY(4), 200, "OSPITA");
-    Address = AddEdit("Indirizzo", class'CoopSave'.Default.Address, 40);
+    HostButton = AddButton(LEFT_X + 60, RowY(4), 200, "HOST");
+    Address = AddEdit("Address", class'CoopSave'.Default.Address, 40);
     Address.AllowedCharSet = Address.AllowedCharSet $ ":";
-    JoinButton = AddButton(LEFT_X + 60, RowY(6), 200, "UNISCITI");
+    JoinButton = AddButton(LEFT_X + 60, RowY(6), 200, "JOIN");
 }
 
 function ShowWindow()
@@ -99,7 +99,7 @@ function Refresh()
         if (i == 0 || class'CoopSave'.static.Point(Maps[Shown] $ "|" $ i) != "")
         {
             if (i == 0)
-                Point.AddItem("Inizio missione");
+                Point.AddItem("Mission start");
             else
                 Point.AddItem("Checkpoint" @ Ns.Length);
             Ns[Ns.Length] = i;
@@ -113,7 +113,7 @@ function Refresh()
 function Store(byte Role)
 {
     if (Who.Text == "")
-        Who.Text = "Giocatore";
+        Who.Text = "Player";
     class'CoopSave'.Default.Who = Who.Text;
     class'CoopSave'.Default.Address = Address.Text;
     class'CoopSave'.Default.Difficulty = Hard.Index;
@@ -132,7 +132,7 @@ function bool Press(GUIComponent C)
         Go(Maps[Shown] $ ".unr?listen?Game=Coop.CoopGameInfo?Name=" $ Who.Text $ "?Difficulty=" $ Hard.Index);
     }
     else if (C == JoinButton && Address.Text == "")
-        Status = "Scrivi l'indirizzo di chi ospita";
+        Status = "Enter the host's address";
     else if (C == JoinButton)
     {
         Store(2);
@@ -175,10 +175,10 @@ function Paint(Canvas C, float X, float Y)
     DrawStretchedTexture(C, 140 * fRatioX, 20 * fRatioY, 220 * fRatioX, 40 * fRatioY, myRoot.FondMenu);
     C.bUseBorder = False;
     C.SetDrawColor(0, 0, 0, 255);
-    C.TextSize("Campagna in due", W, TH);
+    C.TextSize("Campaign for two", W, TH);
     C.SpaceX = 0;
     C.SetPos(250 * fRatioX - W * 0.5, 40 * fRatioY - TH * 0.5);
-    C.DrawText("Campagna in due", False);
+    C.DrawText("Campaign for two", False);
     if (Status != "")
         Print(C, Status, 275, 395);
     C.SetDrawColor(255, 255, 255, 255);
@@ -192,8 +192,8 @@ defaultproperties
     sBg(3)="XIIIMenuStart.Characters01"
     sBg(4)="XIIIMenuStart.Characters02"
     Hards(0)="Arcade"
-    Hards(1)="Normale"
-    Hards(2)="Realistico"
+    Hards(1)="Normal"
+    Hards(2)="Realistic"
     Hards(3)="XIII"
     Maps(0)="Plage00"
     Maps(1)="Plage01"
@@ -229,38 +229,38 @@ defaultproperties
     Maps(31)="SSH101c"
     Maps(32)="SSH102b"
     Maps(33)="Bateau01"
-    Titles(0)="Prologo"
-    Titles(1)="La spiaggia"
-    Titles(2)="La banca"
-    Titles(3)="Sede FBI"
-    Titles(4)="I tetti"
-    Titles(5)="Hualpar: recinto"
+    Titles(0)="Prologue"
+    Titles(1)="The beach"
+    Titles(2)="The bank"
+    Titles(3)="FBI headquarters"
+    Titles(4)="The rooftops"
+    Titles(5)="Hualpar: perimeter"
     Titles(6)="Hualpar: base"
     Titles(7)="Hualpar: Carrington"
-    Titles(8)="Hualpar: cabinovia"
-    Titles(9)="Hualpar: fuga"
-    Titles(10)="Kellownee: foresta"
-    Titles(11)="Kellownee: baita"
-    Titles(12)="Plain Rock: celle"
-    Titles(13)="Plain Rock: manicomio"
+    Titles(8)="Hualpar: cable car"
+    Titles(9)="Hualpar: escape"
+    Titles(10)="Kellownee: forest"
+    Titles(11)="Kellownee: cabin"
+    Titles(12)="Plain Rock: cells"
+    Titles(13)="Plain Rock: asylum"
     Titles(14)="Plain Rock: canyon"
-    Titles(15)="Plain Rock: miniera"
-    Titles(16)="SPADS: giungla"
-    Titles(17)="SPADS: campo"
-    Titles(18)="SPADS: fuga"
-    Titles(19)="Base sottomarina"
-    Titles(20)="Sottomarino"
-    Titles(21)="Sottomarino: fuga"
-    Titles(22)="Bacino navale"
-    Titles(23)="Molo 33"
-    Titles(24)="Hotel Plaza"
-    Titles(25)="Santuario: giardini"
-    Titles(26)="Santuario: cripte"
-    Titles(27)="Santuario: riunione"
-    Titles(28)="Santuario: dirupo"
-    Titles(29)="SSH1: ingresso"
-    Titles(30)="SSH1: Presidente"
-    Titles(31)="SSH1: Rosso Globale"
-    Titles(32)="SSH1: conto finale"
-    Titles(33)="Lo yacht"
+    Titles(15)="Plain Rock: mine"
+    Titles(16)="SPADS: jungle"
+    Titles(17)="SPADS: camp"
+    Titles(18)="SPADS: escape"
+    Titles(19)="Submarine base"
+    Titles(20)="Submarine"
+    Titles(21)="Submarine: escape"
+    Titles(22)="Naval dock"
+    Titles(23)="Pier 33"
+    Titles(24)="Bristol Suites Hotel"
+    Titles(25)="Sanctuary: gardens"
+    Titles(26)="Sanctuary: crypts"
+    Titles(27)="Sanctuary: meeting"
+    Titles(28)="Sanctuary: cliff"
+    Titles(29)="SSH1: entrance"
+    Titles(30)="SSH1: President"
+    Titles(31)="SSH1: Total Red"
+    Titles(32)="SSH1: final countdown"
+    Titles(33)="The yacht"
 }

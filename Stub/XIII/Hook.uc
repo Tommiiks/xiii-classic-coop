@@ -1,4 +1,4 @@
-// STUB di XIII.Hook.
+// STUB of XIII.Hook.
 class Hook extends XIIIItems;
 
 var vector HookPoint;

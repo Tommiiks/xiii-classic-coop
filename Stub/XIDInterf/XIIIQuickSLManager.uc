@@ -1,2 +1,2 @@
-// STUB di XIDInterf.XIIIQuickSLManager: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of XIDInterf.XIIIQuickSLManager: only what Coop uses. In the game the real package is loaded.
 class XIIIQuickSLManager extends Actor;

@@ -1,2 +1,2 @@
-// STUB di XIII.HookLink (solo il nome).
+// STUB of XIII.HookLink (name only).
 class HookLink extends Effects;

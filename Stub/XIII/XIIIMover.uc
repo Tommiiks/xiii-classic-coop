@@ -1,4 +1,4 @@
-// STUB di XIII.XIIIMover.
+// STUB of XIII.XIIIMover.
 class XIIIMover extends Mover;
 
 var string LockedMessage;

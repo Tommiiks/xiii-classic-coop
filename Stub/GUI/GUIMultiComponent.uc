@@ -1,4 +1,4 @@
-// STUB di GUI.GUIMultiComponent: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of GUI.GUIMultiComponent: only what Coop uses. In the game the real package is loaded.
 class GUIMultiComponent extends GUIComponent;
 
 var array<GUIComponent> Controls;

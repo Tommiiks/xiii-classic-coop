@@ -1,4 +1,4 @@
-// STUB di XIII.HookPoint.
+// STUB of XIII.HookPoint.
 class HookPoint extends Decoration;
 
 var float RopeLength;

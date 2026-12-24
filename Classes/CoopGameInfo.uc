@@ -1,56 +1,56 @@
 //=============================================================================
-// CoopGameInfo: campagna originale in due, con le regole del gioco in singolo.
-// Chi ospita apre la mappa con ?listen; l'amico entra con l'indirizzo.
+// CoopGameInfo: the original campaign for two, with the single-player rules.
+// The host opens the map with ?listen; the guest joins with the address.
 //=============================================================================
 class CoopGameInfo extends XIIIGameInfo;
 
-const DOWN_TIME = 30;           // secondi per soccorrere chi e' a terra
-const RESCUE_TIME = 4;          // secondi col tasto Usa premuto per rialzarlo
-const FRIEND_HURT = 0.5;        // danno che vi fate fra voi
-const RESCUE_DIST = 230;         // il corpo a terra si allunga lontano dal suo centro
-const CALM_TIME = 5;            // teletrasporto solo se nessuno dei due e' stato colpito da poco
-// Bilanciamento, valido solo finche' siete in piedi tutti e due (da solo o a terra: come l'originale).
-const ENEMY_TOUGH = 0.6;        // danno che fate ai nemici; colpi alla testa e alle spalle restano pieni
-const ENEMY_HURT = 1.25;        // danno che vi fanno i nemici
-const LOOK_TIME = 4;            // ogni quanti secondi chi vi parla passa dall'uno all'altro
+const DOWN_TIME = 30;           // seconds to rescue a downed player
+const RESCUE_TIME = 4;          // seconds of holding Use to revive them
+const FRIEND_HURT = 0.5;        // damage you do to each other
+const RESCUE_DIST = 230;         // the body on the ground stretches away from its centre
+const CALM_TIME = 5;            // teleport only if neither player was hit recently
+// Balance, valid only while both of you are standing (alone or with one down: same as the original).
+const ENEMY_TOUGH = 0.6;        // damage you do to enemies; head shots and hits from behind stay at full damage
+const ENEMY_HURT = 1.25;        // damage enemies do to you
+const LOOK_TIME = 4;            // how many seconds before a talking character turns from one player to the other
 
 var bool bRestoreLone;
 var float NextScan;
 var float RestartAt;
 var bool bEaseListed;
 var EscortManager Escort;
-var array<Actor> Ease;          // oggetti che si usano anche senza mirarli in pieno (bEaseInteract)
-var array<Mover> Movers;        // porte e ascensori, e se si stanno muovendo: per farli sentire all'amico
+var array<Actor> Ease;          // objects that can be used without aiming straight at them (bEaseInteract)
+var array<Mover> Movers;        // doors and lifts, and whether they are moving: so the guest can hear them
 var array<byte> Moving;
-var array<name> DoorState;      // lo stato (chiusa a chiave o no) che l'amico conosce di ogni porta
+var array<name> DoorState;      // the state (locked or not) that the guest knows for each door
 var CoopLink DoorsFor;
-struct Fume                         // un effetto che l'amico da solo non vedrebbe
+struct Fume                         // an effect that the guest would not see on their own
 {
     var Actor A;
-    var class<Actor> C;             // None: finito
+    var class<Actor> C;             // None: finished
     var vector Loc;
     var rotator Rot;
-    var bool bMap;                  // c'era gia' nella mappa
-    var int Off;                    // quali getti sono spenti, un bit ciascuno
+    var bool bMap;                  // it was already in the map
+    var int Off;                    // which emitters are off, one bit each
     var bool bSent, bBased;
     var float Next;
 };
-const SPENTO_MAI = -1;
-struct Look                         // un oggetto fisso della mappa: com'era nella mappa e come l'ho detto all'amico
+const FUME_REMOVED = -1;
+struct Look                         // a fixed object of the map: how it was in the map and what I last told the guest
 {
     var Actor A;
     var StaticMesh SM, MapSM;
-    var vector Loc, Sent;           // solo oggetti da raccogliere: dov'era all'ultima occhiata, dove lo sa l'amico
-    var Sound Amb;                  // rumore continuo
-    var int F, MapF;                // 1 nascosto, 2 si tocca, 4 e 8 blocca il passo
+    var vector Loc, Sent;           // pickups only: where it was at the last check, where the guest thinks it is
+    var Sound Amb;                  // continuous sound
+    var int F, MapF;                // 1 hidden, 2 can be touched, 4 and 8 block movement
 };
 var array<Look> Looks;
 var CoopLink LooksFor;
 var float LooksAgain;
-var array<vector> SlideLoc;         // vedi ClientSlide
+var array<vector> SlideLoc;         // see ClientSlide
 var array<rotator> SlideRot;
 var array<float> SlideEnd;
-var array<rotator> DoorRot, DoorMap;    // da che lato si apre ogni porta: l'ultimo detto all'amico, e quello della mappa
+var array<rotator> DoorRot, DoorMap;    // which way each door opens: the last thing told to the guest, and the map's own value
 var int LookAtNow;
 var array<Fume> Fumes;
 var CoopLink FumesFor;
@@ -62,32 +62,32 @@ struct Mime
     var name Stance;
     var bool bHeld, bNew;
 };
-var array<Mime> Mimes;          // i personaggi che l'amico vede e l'ultimo gesto che gli ho raccontato
-var array<Controller> Shouted;  // nemici che hanno gia' gridato "eccolo"
+var array<Mime> Mimes;          // the characters the guest can see and the last gesture I reported for each
+var array<Controller> Shouted;  // enemies that have already shouted "there he is"
 var float LastCry;
-var Actor Seen;                 // cosa guarda l'amico, trovato da UseTarget
-var array<HookPoint> Hooks;     // punti da rampino e cosa ne sa gia' l'amico
+var Actor Seen;                 // what the guest is looking at, found by UseTarget
+var array<HookPoint> Hooks;     // hook points and what the guest already knows about them
 var array<vector> HookLoc;
 var array<byte> HookOn;
 var CoopLink HooksFor;
 var CoopLink Links[2];
 var string MapName;
-var string From;                // il punto da cui si riprende (riga di CoopSave.Points); vuoto = inizio missione, mai giocata
+var string From;                // the point to resume from (a line of CoopSave.Points); empty = start of the mission, never played
 var bool bArmed, bKitDone;
 var Sound ResumeMusic;
-var Pawn Boss;                  // il boss con la barra della vita
+var Pawn Boss;                  // the boss with the health bar
 var float NextAim;
-var array<Actor> Stars;         // chi compare nelle vignette
+var array<Actor> Stars;         // who appears in the comic panels
 var float NextStars;
 var bool bStars;
-var HudDialog Line;             // il riquadro parlato sullo schermo di chi ospita
+var HudDialog Line;             // the speech box on the host's screen
 var bool bLine;
 var CWndOnTrigger LastWindow;
-var string Video;               // il video che state guardando tutti e due
-var float VideoOver;            // da quanto e' finito sul PC di chi ospita
-var bool bStarted;              // vedi Hold
+var string Video;               // the video you are both watching
+var float VideoOver;            // how long ago it ended on the host's PC
+var bool bStarted;              // see Hold
 var string MyAddress;
-var string Keep[11];            // cosa si conserva di ogni oggetto
+var string Keep[11];            // what is kept for each object
 
 event InitGame(string Options, out string Error)
 {
@@ -99,11 +99,11 @@ event InitGame(string Options, out string Error)
     Super.InitGame(Options, Error);
     BaseMutator.AddMutator(Spawn(class'CoopBirths'));
     class'CoopBirths'.static.SkipNames();
-    Mark = class<Actor>(DynamicLoadObject("XIDPawn.exclamation", class'Class'));     // "!" e "?" sopra ai nemici: cosi' passano da CoopBirths
+    Mark = class<Actor>(DynamicLoadObject("XIDPawn.exclamation", class'Class'));     // "!" and "?" above enemies: this way they pass through CoopBirths
     Mark.Default.bGameRelevant = False;
     Mark = class<Actor>(DynamicLoadObject("XIDPawn.interro", class'Class'));
     Mark.Default.bGameRelevant = False;
-    foreach AllActors(class'Cine2', N)          // prima che ognuno crei il suo regista
+    foreach AllActors(class'Cine2', N)          // before each player creates their own director
         if (N.CineControllerClass == class'CineController2')
             N.CineControllerClass = class'CoopCine';
     foreach AllActors(class'Pawn', P)
@@ -122,7 +122,7 @@ event InitGame(string Options, out string Error)
     if (class'CoopSave'.static.Field(class'CoopSave'.Default.Next, 0) ~= MapName)
         From = class'CoopSave'.static.Point(class'CoopSave'.Default.Next);
     class'CoopSave'.Default.Next = "";
-    Log("COOP: livello" @ MapName @ "da" @ From);
+    Log("COOP: level" @ MapName @ "from" @ From);
 }
 
 event PostBeginPlay()
@@ -135,7 +135,7 @@ event PostBeginPlay()
     Super.PostBeginPlay();
     foreach AllActors(class'Actor', A)
     {
-        if (A.Default.bNoDelete && !A.bNoDelete && !A.bStatic)      // vedi CoopProp
+        if (A.Default.bNoDelete && !A.bNoDelete && !A.bStatic)      // see CoopProp
         {
             A.RemoteRole = ROLE_None;
             if (Mover(A) != None && A.StaticMesh != None)
@@ -150,7 +150,7 @@ event PostBeginPlay()
                     P.PrePivot = A.PrePivot;
                     P.Src = Mover(A);
                 }
-                Log("COOP: copia per l'amico di" @ A @ P);
+                Log("COOP: copy for the guest of" @ A @ P);
             }
         }
         else if (Mover(A) != None)
@@ -171,12 +171,12 @@ event PostBeginPlay()
         }
 }
 
-// Il server scrive nel benvenuto LONE=Level.bLonePlayer. Con LONE=1 chi entra crede di essere
-// in singolo e si apre una partita sua. Quindi: falso solo per la risposta al login, poi di nuovo
-// vero, perche' nemici, danni e armi della campagna dipendono da quel valore.
+// The server writes LONE=Level.bLonePlayer in its welcome. With LONE=1 whoever joins believes they are in
+// single player and opens a game of their own. So: False only while answering the login, then True
+// again, because the campaign's enemies, damage and weapons depend on that value.
 event PreLogin(string Options, string Address, out string Error, out string FailCode)
 {
-    // Chi rientra dopo una caduta di linea prende il posto di quello rimasto fermo.
+    // A player who rejoins after losing the connection takes the place of the one left standing still.
     if (GuestLink() != None)
     {
         PCOf(GuestLink()).Destroy();
@@ -190,8 +190,8 @@ event PreLogin(string Options, string Address, out string Error, out string Fail
     }
 }
 
-// Livello fermo finche' non entra l'amico, o perderebbe la scena d'apertura. La chiama CoopHud a ogni fotogramma,
-// perche' in pausa Tick non gira.
+// The level is held until the guest joins, or they would miss the opening scene. CoopHud calls this every frame,
+// because Tick does not run while paused.
 function bool Hold()
 {
     local Controller C;
@@ -209,7 +209,7 @@ function Start()
 {
     bStarted = True;
     Level.Pauser = None;
-    Log("COOP: si comincia" @ GuestLink());
+    Log("COOP: starting" @ GuestLink());
 }
 
 function string Address()
@@ -240,10 +240,10 @@ event Tick(float DeltaTime)
 {
     RestoreLone();
     if (Level.NextURL != "")
-        return;                     // sta gia' cambiando livello
+        return;                     // already changing level
     if (bLine && (Line == None || Line.bDeleteMe))
     {
-        bLine = False;              // battuta finita, o tagliata: chi parla e' morto o si e' accorto di voi
+        bLine = False;              // line finished, or cut short: the speaker is dead or has noticed you
         if (GuestLink() != None)
             GuestLink().ClientHush();
     }
@@ -251,7 +251,7 @@ event Tick(float DeltaTime)
     {
         if (GuestLink() != None)
         {
-            SyncMimes(GuestLink());     // chi e' appena morto deve cadere anche dall'amico
+            SyncMimes(GuestLink());     // whoever just died has to fall on the guest's side too
             SyncFumes(GuestLink());
         }
         if (Level.TimeSeconds > RestartAt)
@@ -315,10 +315,10 @@ event Tick(float DeltaTime)
     UpdateDown(Links[1], Links[0], DeltaTime);
 }
 
-//------------------------------------------------------------------ video tra le missioni
+//------------------------------------------------------------------ videos between missions
 
-// L'originale mostra il filmato iniziale nel menu, dove l'amico non c'e' ancora. Qui parte appena siete in due,
-// poi la prima missione comincia da capo per entrambi.
+// The original plays the opening video in the menu, where the guest is not present yet. Here it starts once you are both in,
+// then the first mission starts over for both.
 function Intro()
 {
     local XIIIPlayerController PC;
@@ -333,7 +333,7 @@ function Intro()
     PC.GotoState('PlayingVideo');
 }
 
-// Il video e' appena partito da chi ospita: parte anche dall'amico.
+// The video has just started for the host: it starts for the guest too.
 function StartVideo()
 {
     if (GuestLink() == None)
@@ -346,8 +346,8 @@ function StartVideo()
     Level.bPlayersOnly = True;
 }
 
-// Durante il video il livello sta fermo su tutti e due i PC (bPlayersOnly): niente suoni sotto, e su un PC lento non
-// rallenta. Alla fine CoopHud lo fa ripartire e si arriva qui: si cambia livello quando ha finito anche l'amico.
+// During the video the level is held on both PCs (bPlayersOnly): no sounds underneath, and it does not
+// slow down a weak PC. At the end CoopHud resumes it and we get here: the level changes when the guest has finished too.
 function UpdateVideo(float DeltaTime)
 {
     if (class'VideoPlayer'.static.GetStatus() == 1)
@@ -355,7 +355,7 @@ function UpdateVideo(float DeltaTime)
     VideoOver += DeltaTime;
     if (GuestLink() != None && GuestLink().bWatching && VideoOver < 30)
         return;
-    Log("COOP: video finito, attesa" @ VideoOver @ Level.TimeSeconds);
+    Log("COOP: video finished, waiting" @ VideoOver @ Level.TimeSeconds);
     UpdateLinks();
     if (Video == "cine00")
         RestartAt = Level.TimeSeconds;
@@ -365,13 +365,13 @@ function UpdateVideo(float DeltaTime)
 
 function SkipVideo()
 {
-    Log("COOP: video saltato");
+    Log("COOP: video skipped");
     class'VideoPlayer'.static.Stop();
     if (GuestLink() != None)
         GuestLink().ClientVideo("");
 }
 
-//------------------------------------------------------------------ suoni per l'amico
+//------------------------------------------------------------------ sounds for the guest
 
 function ToGuest(Sound S, byte Kind, Actor At, optional int A, optional int B, optional int C)
 {
@@ -386,7 +386,7 @@ function SyncSounds(CoopLink G)
 
     for (i = 0; i < Min(3, Level.MusicVars.Length); i++)
         G.Mood[i] = Clamp(Level.MusicVars[i].Value, 0, 255);
-    // Lo stato non passa in rete: una porta aperta con la chiave all'amico resterebbe "chiusa a chiave".
+    // State is not replicated: a door opened with the key would stay "locked" for the guest.
     for (i = 0; i < Movers.Length; i++)
         if (Movers[i] != None)
         {
@@ -408,7 +408,7 @@ function SyncSounds(CoopLink G)
             G.ClientDoor(Movers[i], DoorState[i]);
         }
     DoorsFor = G;
-    // La funivia di Hual04a, e porte e pannelli che le stanno attaccati, si spostano con un codice che gira solo qui.
+    // The cable car in Hual04a, and the doors and panels attached to it, are moved by code that runs only here.
     for (i = 0; i < Movers.Length; i++)
         if (Movers[i] != None)
         {
@@ -422,8 +422,8 @@ function SyncSounds(CoopLink G)
             {
                 SlideLoc[i] = Movers[i].Location;
                 SlideRot[i] = Movers[i].Rotation;
-                if (!Movers[i].bInterpolating || !Movers[i].bNoDelete || Movers[i].IsA('Telepherique'))   // cancellabile = dall'amico rinasce senza il suo percorso
-                    SlideEnd[i] = Level.TimeSeconds + 1;    // ancora un secondo da fermo: un messaggio puo' perdersi
+                if (!Movers[i].bInterpolating || !Movers[i].bNoDelete || Movers[i].IsA('Telepherique'))   // deletable = recreated on the guest without its path
+                    SlideEnd[i] = Level.TimeSeconds + 1;    // one more second after it stops: a message can get lost
             }
             if (Level.TimeSeconds < SlideEnd[i])
                 G.ClientSlide(Movers[i], Movers[i].Location, Movers[i].Rotation.Pitch, Movers[i].Rotation.Yaw, Movers[i].Rotation.Roll);
@@ -433,7 +433,7 @@ function SyncSounds(CoopLink G)
         {
             if (Moving[i] > 0)
             {
-                G.ClientMover(Movers[i], Moving[i]);        // 1 aperta, 3 chiusa
+                G.ClientMover(Movers[i], Moving[i]);        // 1 open, 3 closed
                 Moving[i] = 0;
             }
             else
@@ -441,15 +441,15 @@ function SyncSounds(CoopLink G)
                 Moving[i] = 3;
                 if (Movers[i].bOpening)
                     Moving[i] = 1;
-                G.ClientMover(Movers[i], Moving[i] - 1);    // 0 si apre, 2 si chiude
+                G.ClientMover(Movers[i], Moving[i] - 1);    // 0 opening, 2 closing
             }
         }
-    foreach DynamicActors(class'CoopProp', P)               // chi ospita vede gia' l'originale
+    foreach DynamicActors(class'CoopProp', P)               // the host already sees the original
         if (P.Owner != PCOf(OtherLink(G)).Pawn)
             P.SetOwner(PCOf(OtherLink(G)).Pawn);
 }
 
-//------------------------------------------------------------------ effetti: vedi CoopBirths
+//------------------------------------------------------------------ effects: see CoopBirths
 function Born(Actor A)
 {
     local int i;
@@ -457,19 +457,19 @@ function Born(Actor A)
     if (Level.bStartup)
     {
         if (Projector(A) != None && !A.IsA('CorpseBlood') || A.bNoDelete || A.bStatic)
-            return;                             // le macchie fisse della mappa le ha gia' anche l'amico
+            return;                             // the guest already has the map's fixed stains
         i = Fumes.Length;
         Fumes.Length = i + 1;
         Fumes[i].bMap = True;
     }
-    // I colpi sparati dall'amico li disegna gia' il suo PC. Quelli degli altri li rifarebbe solo in parte: glieli mando.
+    // Shots fired by the guest are already drawn by their PC. Those of others would be only partly redone, so I send them.
     else if (ShadowProjector(A) != None || A.IsA('Shells') || GuestLink() != None && A.Instigator != None && A.Instigator == PCOf(GuestLink()).Pawn && !A.IsA('BloodShotEmitter') && (A.IsA('ImpactEmitter') || A.IsA('BulletScorch')))
         return;
     else
     {
         for (i = 0; i < Fumes.Length; i++)
             if (Fumes[i].C == None)
-                break;                          // posto di uno finito
+                break;                          // slot of a finished one
         if (i >= Fumes.Length)
             Fumes.Length = i + 1;
         Fumes[i].bMap = False;
@@ -483,8 +483,8 @@ function Born(Actor A)
     Fumes[i].Rot = A.Rotation;
 }
 
-// Il motore manda solo cio' che e' diverso dal valore di fabbrica: un muro nascosto nella mappa che poi compare,
-// o un vetro che si rompe, all'amico non arrivava.
+// The engine sends only what differs from the class default: a wall hidden in the map that later appears,
+// or a window that breaks, never reached the guest.
 function Watch(Actor A)
 {
     local int i;
@@ -496,7 +496,7 @@ function Watch(Actor A)
     Looks[i].Amb = A.AmbientSound;
     Looks[i].MapF = LookOf(A);
     if (!A.bNoDelete)
-        Looks[i].MapF = -1;                     // rinasce da zero dall'amico: i valori messi nella mappa li dico sempre
+        Looks[i].MapF = -1;                     // recreated from scratch on the guest: I always send the values set in the map
 }
 
 function int LookOf(Actor A)
@@ -521,7 +521,7 @@ function SyncLooks(CoopLink G)
 
     if (LooksFor != G || LooksAgain > 0 && Level.TimeSeconds > LooksAgain)
     {
-        LooksAgain = 0;                         // una seconda volta dopo 5 secondi: all'inizio qualche oggetto puo' non essere ancora arrivato
+        LooksAgain = 0;                         // a second time after 5 seconds: at first some objects may not have arrived yet
         if (LooksFor != G)
             LooksAgain = Level.TimeSeconds + 5;
         LooksFor = G;
@@ -544,11 +544,11 @@ function SyncLooks(CoopLink G)
             Looks[i].Amb = Looks[i].A.AmbientSound;
             G.ClientAmbient(Looks[i].A, Looks[i].Amb);
         }
-        // Appoggiato in un cassetto o su un ripiano che si muove: la sua posizione il motore la manda solo quando nasce.
+        // Resting in a drawer or on a shelf that moves: the engine sends its position only when it is created.
         if (Pickup(Looks[i].A) != None)
         {
             if (Looks[i].Loc != Looks[i].A.Location)
-                Looks[i].Loc = Looks[i].A.Location;     // ancora in moto
+                Looks[i].Loc = Looks[i].A.Location;     // still moving
             else if (VSize(Looks[i].Loc - Looks[i].Sent) > 4)
             {
                 Looks[i].Sent = Looks[i].Loc;
@@ -565,7 +565,7 @@ function SyncLooks(CoopLink G)
             Sc = Looks[i].A.DrawScale;
         G.ClientLook(Looks[i].A, Looks[i].SM, F, Sc);
         if (++k > 2)
-            return;                             // pochi per volta: la linea ne tiene in attesa al massimo 128
+            return;                             // a few at a time: the connection queues at most 128
     }
 }
 
@@ -605,7 +605,7 @@ function SyncFumes(CoopLink G)
         if (!Fumes[i].bSent)
         {
             if (Fumes[i].bMap && N++ > 3)
-                continue;                       // quelli della mappa un po' per volta
+                continue;                       // the map's own ones, a few at a time
             Fumes[i].bSent = True;
             B = None;
             Bone = '';
@@ -622,7 +622,7 @@ function SyncFumes(CoopLink G)
             }
             else if (Fumes[i].bMap)
             {
-                Fumes[i].C = None;              // della mappa e gia' tolto
+                Fumes[i].C = None;              // from the map and already removed
                 continue;
             }
             Fumes[i].bBased = B != None;
@@ -635,11 +635,11 @@ function SyncFumes(CoopLink G)
                     if (E.Emitters[M] != None && Left(string(E.Emitters[M]), Len(MapName) + 1) ~= (MapName $ "."))
                         S = S $ string(E.Emitters[M]) $ ",";
                 if (S != "")
-                    C = class'Emitter';         // quando accendersi lo decido io: i suoi copioni li' non servono
+                    C = class'Emitter';         // I decide when it switches on: its own scripts are not needed there
             }
             M = Fumes[i].Off;
             if (Fumes[i].bMap && M == 0)
-                M = -2;                         // non e' un doppione di qualcosa che ha gia'
+                M = -2;                         // not a duplicate of something they already have
             Sc = 1;
             if (!bGone)
                 Sc = Fumes[i].A.DrawScale;
@@ -655,7 +655,7 @@ function SyncFumes(CoopLink G)
         }
         if (bGone)
         {
-            G.ClientFumeSet(i + 1, SPENTO_MAI, False);
+            G.ClientFumeSet(i + 1, FUME_REMOVED, False);
             Fumes[i].C = None;
             continue;
         }
@@ -677,7 +677,7 @@ function SyncFumes(CoopLink G)
         Fumes.Length = Fumes.Length - 1;
 }
 
-// Il motore manda all'amico solo chi e' in vista: girando un angolo i nemici comparivano dopo un attimo.
+// The engine sends the guest only what is in view: when turning a corner, enemies appeared a moment late.
 function ShowNear(Pawn Me)
 {
     local Pawn P;
@@ -687,7 +687,7 @@ function ShowNear(Pawn Me)
             P.bAlwaysRelevant = IsPlayer(P) || VSize(P.Location - Me.Location) < 1500;
 }
 
-// La sedia che l'amico ha lasciato cambiando arma da se': il gioco la toglierebbe solo sul suo PC.
+// The chair the guest dropped by switching weapon themselves: the game would remove it only on their PC.
 function DropDeco(Pawn P)
 {
     local Inventory Inv;
@@ -704,7 +704,7 @@ function DropDeco(Pawn P)
         }
 }
 
-// L'amico ha appena visto comparire P sul suo PC, senza le animazioni scritte nella mappa e senza sapere cosa sta facendo.
+// The guest has just seen P appear on their PC, without the animations set in the map and without knowing what it is doing.
 function Know(CoopLink G, Pawn P)
 {
     local int i;
@@ -731,8 +731,8 @@ function Know(CoopLink G, Pawn P)
     Mimes[i].Stance = P.Default.AnimStatus;
 }
 
-// Il motore manda all'amico solo camminata e mira. Gesti dei copioni, colpi presi e morti nascono qui e glieli racconto:
-// canale 0 corpo intero (se lo comanda uno script), 15 gesti, 16 colpi e morti.
+// The engine sends the guest only walking and aiming. Scripted gestures, hits taken and deaths happen here and I report them:
+// channel 0 whole body (when a script drives it), 15 gestures, 16 hits and deaths.
 function SyncMimes(CoopLink G)
 {
     local int i, c;
@@ -752,7 +752,7 @@ function SyncMimes(CoopLink G)
         }
         bDead = P.Health <= 0 || P.bIsDead;
         if (Mimes[i].bHeld && P.bPhysicsAnimUpdate && !bDead)
-            G.ClientAct(P, 15, '', 1, 0);           // finito: torna a muoversi da solo
+            G.ClientAct(P, 15, '', 1, 0);           // finished: goes back to moving on its own
         Mimes[i].bHeld = !P.bPhysicsAnimUpdate;
         if (Mimes[i].Stance != P.AnimStatus)
         {
@@ -780,13 +780,13 @@ function SyncMimes(CoopLink G)
                 continue;
             Mimes[i].Seq[c] = Seq;
             if (F <= 0 || R <= 0)
-                R = -1;                             // sta ancora passando dalla posa di prima: quella e' la velocita' del passaggio
+                R = -1;                             // still blending from the previous pose: that is the speed of the blend
             if (Mimes[i].bNew && (Mode & 1) == 0)
             {
                 if (c > 0 && (P.bPhysicsAnimUpdate || F > 0.95))
-                    continue;                       // un gesto gia' finito
+                    continue;                       // a gesture that has already ended
                 if (F > 0.3)
-                    R = 0;                          // a meta' o finito: subito la posa finale
+                    R = 0;                          // halfway or finished: go straight to the final pose
             }
             G.ClientAct(P, Ch, Seq, R, Mode);
         }
@@ -794,7 +794,7 @@ function SyncMimes(CoopLink G)
     }
 }
 
-// What: vedi CoopLink.ClientCry.
+// What: see CoopLink.ClientCry.
 function Cry(Pawn P, byte What)
 {
     if (BaseSoldier(P) != None && GuestLink() != None)
@@ -807,13 +807,13 @@ function Killed(Controller Killer, Controller Killed, Pawn KilledPawn, class<Dam
         Cry(KilledPawn, 3);
     else
         Cry(KilledPawn, 2);
-    // Altrimenti il motore stacca il corpo dalla rete prima che l'amico lo veda cadere: gli resterebbe in piedi.
+    // Otherwise the engine cuts the body off the network before the guest sees it fall: it would stay standing for them.
     if (KilledPawn != None && !IsPlayer(KilledPawn))
         KilledPawn.bPhysicsAnimUpdate = False;
     Super.Killed(Killer, Killed, KilledPawn, DamageType);
 }
 
-//------------------------------------------------------------------ giocatori
+//------------------------------------------------------------------ players
 
 function CoopLink LinkOf(Controller C)
 {
@@ -831,7 +831,7 @@ function CoopLink OtherLink(CoopLink L)
     return Links[0];
 }
 
-// Quello dell'amico; None finche' si e' da soli.
+// The guest's; None while playing alone.
 function CoopLink GuestLink()
 {
     if (Links[0] == None || Links[1] == None)
@@ -873,7 +873,7 @@ function ShareInfo(CoopLink Me, CoopLink Other)
     if (Me.Buddy != None)
         Me.BuddyLoc = Me.Buddy.Location;
     if (Me != GuestLink() && Me.Buddy != None && PCOf(Me).Pawn != None && Me.Buddy.Mesh != PCOf(Me).Pawn.Mesh)
-        Me.Buddy.Mesh = PCOf(Me).Pawn.Mesh;         // chi ospita si e' travestito (SSH101a): si traveste anche l'amico
+        Me.Buddy.Mesh = PCOf(Me).Pawn.Mesh;         // the host put on a disguise (SSH101a): the guest gets it too
     if (PCOf(Other).PlayerReplicationInfo != None)
         Me.BuddyName = PCOf(Other).PlayerReplicationInfo.PlayerName;
     Me.BuddyRope = CoopController(PCOf(Other)).Rope;
@@ -884,7 +884,7 @@ function ShareInfo(CoopLink Me, CoopLink Other)
     Me.BuddyDown = DownLeft(Other);
 }
 
-// Il giocatore in piedi piu' vicino a Ref, escluso Skip.
+// The standing player closest to Ref, except Skip.
 function Pawn Player(Actor Ref, Pawn Skip)
 {
     local Controller C;
@@ -897,8 +897,8 @@ function Pawn Player(Actor Ref, Pawn Skip)
     return Best;
 }
 
-// L'IA conosce un solo giocatore (IAController.XIII): le indico ogni volta il piu' vicino. Se siete vicini
-// tra voi i nemici si dividono: quelli col numero dispari prendono l'altro, purche' lo vedano.
+// The AI knows a single player (IAController.XIII): I point it to the closest one each time. If you are close
+// to each other the enemies split up: odd-numbered ones take the other player, as long as they can see them.
 function AimAI()
 {
     local Controller C;
@@ -939,8 +939,8 @@ function bool IsPlayer(Actor A)
     return Pawn(A) != None && LinkOf(Pawn(A).Controller) != None;
 }
 
-// I personaggi dei dialoghi guardano solo chi ospita: a turno li giro verso l'altro. G riceve anche
-// l'elenco di chi gli sta vicino, per girare le teste sul suo schermo.
+// Characters in dialogue look only at the host: from time to time I turn them to the other player. G also gets
+// the list of characters near the guest, to turn their heads on the guest's screen.
 function LookAtBoth(CoopLink G)
 {
     local Controller C;
@@ -958,7 +958,7 @@ function LookAtBoth(CoopLink G)
         k++;
         if (IsPlayer(N.PeeredActor) || IsPlayer(CC.LockedActor) || IsPlayer(CC.Focus))
         {
-            T = PCOf(OtherLink(G)).Pawn;            // nei filmati c'e' solo lui
+            T = PCOf(OtherLink(G)).Pawn;            // in cutscenes there is only him
             if (!G.bCine)
             {
                 T = Player(N, None);
@@ -993,8 +993,8 @@ function LookAtBoth(CoopLink G)
     }
 }
 
-// Prigione: le guardie col manganello conoscono un solo prigioniero. Spingono quello che resta indietro o
-// che va addosso a quella davanti. Durante il colpo non si cambia, o chi l'ha preso resterebbe bloccato.
+// Prison: the guards with batons know a single prisoner. They push whoever falls behind or
+// walks into the guard in front. No switching during a blow, or whoever was hit would stay stuck.
 function EscortBoth()
 {
     local Pawn P, Q;
@@ -1009,11 +1009,11 @@ function EscortBoth()
     if (Q != None && VSize((Q.Location - Escort.PawnMaton1.Location) * vect(1,1,0)) < Q.CollisionRadius + Escort.PawnMaton1.CollisionRadius + 5)
         P = Q;
     if (P != Escort.PlayerPawn)
-        Log("COOP: le guardie seguono" @ P);
+        Log("COOP: the guards follow" @ P);
     Escort.PlayerPawn = P;
 }
 
-// Un punto accanto a P. i va da 0 a 31.
+// A point next to P. i goes from 0 to 31.
 function vector Beside(Pawn P, int i)
 {
     local rotator R;
@@ -1022,9 +1022,9 @@ function vector Beside(Pawn P, int i)
     return P.Location + vector(R) * (90 + 60 * ((i / 8) % 2));
 }
 
-// Il punto V accanto a P dove mettere Me (None = personaggio nuovo). Mai oltre un muro; finche' si puo' su terreno
-// piano alla stessa altezza, che sui pendii si scivola giu' (gli ultimi 16 tentativi si accontentano).
-// Mai dove c'e' gia' un personaggio: chi appare addosso a qualcuno lo uccide, e se e' un civile la missione fallisce.
+// The point V next to P where Me can be placed (None = new character). Never through a wall; when possible on flat
+// ground at the same height, since players slide down slopes (the last 16 tries accept less).
+// Never where a character already stands: appearing on top of someone kills them, and a dead civilian fails the mission.
 function bool Spot(Pawn P, int i, Pawn Me, out vector V)
 {
     local vector HitLoc, N;
@@ -1041,7 +1041,7 @@ function bool Spot(Pawn P, int i, Pawn Me, out vector V)
     if (P.PhysicsVolume.bWaterVolume)
         return True;
     bGround = Trace(HitLoc, N, V - vect(0,0,1) * (P.CollisionHeight + 50), V, False) != None && N.Z > 0.3;
-    // Appoggiato sopra il suolo: la neve e la terra sono solide solo da sopra, coi piedi dentro ci si cade attraverso.
+    // Placed just above the ground: snow and soil are solid only from above, and with the feet inside you fall through.
     if (bGround)
         V.Z = HitLoc.Z + P.Default.CollisionHeight + P.CollisionRadius * (Abs(N.X) + Abs(N.Y)) / N.Z + 3;
     return i >= 16 || (bGround && N.Z > 0.75);
@@ -1056,14 +1056,14 @@ function bool PutBeside(Pawn P, Pawn Buddy)
     for (i = 0; i < 32; i++)
         if (Spot(Buddy, i, P, V) && P.SetLocation(V))
             return True;
-    P.SetCollision(True, False, False);         // nessun posto (nascondiglio, cunicolo): dentro l'altro, vedi Unmerge
+    P.SetCollision(True, False, False);         // no room (hiding place, tunnel): inside the other player, see Unmerge
     if (P.SetLocation(Buddy.Location))
         return True;
     P.SetCollision(True, True, True);
     return False;
 }
 
-// Chi e' nato dentro l'altro torna solido appena si separano.
+// A player created inside the other becomes solid again once they separate.
 function Unmerge(Pawn P, Pawn Buddy)
 {
     if (P != None && Buddy != None && !P.bBlockPlayers && !CoopController(P.Controller).bFollow
@@ -1080,7 +1080,7 @@ function RestartPlayer(Controller aPlayer)
     local vector V;
 
     Buddy = Player(aPlayer, aPlayer.Pawn);
-    if (Buddy == None)                          // primo giocatore: tutto come nell'originale
+    if (Buddy == None)                          // first player: everything as in the original
     {
         ArmChecks();
         Super.RestartPlayer(aPlayer);
@@ -1089,12 +1089,12 @@ function RestartPlayer(Controller aPlayer)
     if (aPlayer.Pawn != None && aPlayer.Pawn.Health > 0)
         return;
 
-    // Secondo giocatore: accanto all'altro e senza rilanciare l'evento d'inizio livello.
+    // Second player: next to the first, and without firing the level start event again.
     PC = class<Pawn>(DynamicLoadObject(DefaultPlayerClassName, class'Class'));
     for (i = 0; i < 32 && P == None; i++)
         if (Spot(Buddy, i, None, V))
             P = Spawn(PC,,, V, Buddy.Rotation);
-    if (P == None)                              // nessun posto accanto: dentro l'altro, vedi Unmerge
+    if (P == None)                              // no room nearby: inside the other player, see Unmerge
     {
         Buddy.SetCollision(True, False, False);
         P = Spawn(PC,,, Buddy.Location, Buddy.Rotation);
@@ -1104,11 +1104,11 @@ function RestartPlayer(Controller aPlayer)
     }
     if (P == None)
     {
-        Log("COOP: nessun posto libero accanto a" @ Buddy);
-        return;                                 // riprova alla prossima RestartPlayer
+        Log("COOP: no free place next to" @ Buddy);
+        return;                                 // try again at the next RestartPlayer
     }
     if (PlayerController(aPlayer) != None)
-        PlayerController(aPlayer).bAutoPickup = True;       // qui vale l'opzione di chi ospita, non la sua
+        PlayerController(aPlayer).bAutoPickup = True;       // the host's option applies here, not the guest's
     aPlayer.Pawn = P;
     aPlayer.PawnClass = PC;
     aPlayer.Possess(P);
@@ -1116,10 +1116,10 @@ function RestartPlayer(Controller aPlayer)
     AcceptInventory(P);
     if (MapInfo != None)
         MapInfo.SetUpInitialInventory(XIIIPawn(P));
-    Log("COOP: entrato" @ aPlayer.PlayerReplicationInfo.PlayerName @ P @ P.Location @ Buddy.Location @ Buddy.Physics @ Buddy.Base);
+    Log("COOP: joined" @ aPlayer.PlayerReplicationInfo.PlayerName @ P @ P.Location @ Buddy.Location @ Buddy.Physics @ Buddy.Base);
 }
 
-//------------------------------------------------------------------ salvataggi
+//------------------------------------------------------------------ saves
 
 function XIIISaveGameTrigger FromTrigger()
 {
@@ -1143,7 +1143,7 @@ function ArmChecks()
     F = FromTrigger();
     foreach AllActors(class'XIIISaveGameTrigger', T)
     {
-        T.GotoState('');                        // l'originale non deve piu' reagire: salva nel posto del singolo
+        T.GotoState('');                        // the original must no longer react: it saves in the single-player slot
         if (T == F)
             continue;
         C = Spawn(class'CoopCheck',, T.Tag, T.Location);
@@ -1168,7 +1168,7 @@ function NavigationPoint FindPlayerStart(Controller Player, optional byte InTeam
     return Super.FindPlayerStart(Player, InTeam, incomingName);
 }
 
-// L'inventario di chi ospita: quello che si porta dalla missione prima, o quello salvato nel punto da cui si riprende.
+// The host's inventory: carried over from the previous mission, or stored in the point you resume from.
 event AcceptInventory(Pawn PlayerPawn)
 {
     local bool bHost;
@@ -1187,8 +1187,8 @@ event AcceptInventory(Pawn PlayerPawn)
         Resume(PlayerPawn);
 }
 
-// Boss, sommozzatori e altri che non sono IAController scelgono il bersaglio una volta sola, chi ospita, e lo tengono in
-// una variabile tutta loro. Qui passa dall'uno all'altro ogni 8 secondi, se quello di turno e' in piedi e raggiungibile.
+// Bosses, frogmen and others that are not IAController pick their target only once, the host, and keep it in
+// a variable of their own. Here it switches every 8 seconds, if the next player is standing and reachable.
 function AimBosses()
 {
     local Controller C;
@@ -1202,7 +1202,7 @@ function AimBosses()
     i = int(Level.TimeSeconds / 8) % 2;
     bTurn = Level.TimeSeconds > NextAim;
     if (bTurn)
-        NextAim = Level.TimeSeconds + 4;        // non di piu', o davanti a una colonna continua a cambiare idea
+        NextAim = Level.TimeSeconds + 4;        // no more often, or it keeps changing its mind in front of a column
     for (C = Level.ControllerList; C != None; C = C.nextController)
     {
         if (IAController(C) != None || PlayerController(C) != None || C.Pawn == None || C.Pawn.Health <= 0)
@@ -1218,7 +1218,7 @@ function AimBosses()
             continue;
         T = PCOf(Links[i]).Pawn;
         Other = PCOf(Links[1 - i]).Pawn;
-        // Johansson mostra la barra sullo schermo del bersaglio, e la siringa droga solo chi ospita.
+        // Johansson shows the health bar on his target's screen, and his syringe drugs only the host.
         bHostOnly = C.IsA('JohanssonController') && (Boss != C.Pawn || C.IsInState('Piquouse'));
         if (bHostOnly)
         {
@@ -1226,13 +1226,13 @@ function AimBosses()
             Other = PCOf(GuestLink()).Pawn;
         }
         else if (!bTurn && (Standing(T) || !Standing(Other)) && (Standing(Other) || !Standing(T)))
-            continue;                           // sono in piedi tutti e due, o a terra tutti e due
+            continue;                           // both standing, or both down
         if (!GoodTarget(C.Pawn, T) && (!bHostOnly && GoodTarget(C.Pawn, Other) || Standing(Other) && !Standing(T)))
             T = Other;
         if (T != None && InStr(S $ "'", string(T) $ "'") < 0)
         {
             C.SetPropertyText("XIII", string(T));
-            Log("COOP: bersaglio di" @ C @ C.GetStateName() @ Level.TimeSeconds @ S @ "->" @ C.GetPropertyText("XIII"));
+            Log("COOP: target of" @ C @ C.GetStateName() @ Level.TimeSeconds @ S @ "->" @ C.GetPropertyText("XIII"));
         }
     }
 }
@@ -1247,7 +1247,7 @@ function bool GoodTarget(Pawn Me, Pawn P)
     return Standing(P) && P.PhysicsVolume.bWaterVolume == Me.PhysicsVolume.bWaterVolume && FastTrace(P.Location, Me.Location);
 }
 
-// Mangouste segue un giocatore (PC) anche nelle scene, dove lo blocca: l'amico solo mentre combatte davvero.
+// Mangouste follows one player (PC) in scenes too, where he freezes them: the guest only while he is really fighting.
 function AimMangouste(Controller C, PlayerController T, PlayerController Other)
 {
     local string S;
@@ -1260,8 +1260,8 @@ function AimMangouste(Controller C, PlayerController T, PlayerController Other)
     if (T == None || T.Pawn == None || InStr(S $ "'", string(T) $ "'") >= 0)
         return;
     C.SetPropertyText("PC", string(T));
-    Log("COOP: bersaglio di" @ C @ C.GetStateName() @ Level.TimeSeconds @ S @ "->" @ C.GetPropertyText("PC"));
-    if (T == Host() && PCOf(GuestLink()).IsInState('NoControl'))        // la scena finale era gia' partita con l'amico
+    Log("COOP: target of" @ C @ C.GetStateName() @ Level.TimeSeconds @ S @ "->" @ C.GetPropertyText("PC"));
+    if (T == Host() && PCOf(GuestLink()).IsInState('NoControl'))        // the final scene had already started with the guest
     {
         PCOf(GuestLink()).GotoState('PlayerWalking');
         T.GotoState('NoControl');
@@ -1289,12 +1289,12 @@ function ShareBoss(CoopLink L)
         L.BossMax = XIIIPawn(Boss).MaxHealth;
 }
 
-// Gli obiettivi escono al primo istante del livello, quando l'amico non ha ancora lo schermo: glieli mostro io.
+// Objectives come out in the level's first instant, when the guest has no screen yet: I show them myself.
 function ShowGoals(CoopLink L)
 {
     local int i;
 
-    if (L == None || L.Buddy == None || L.GoalsWait > 8 || ++L.GoalsWait <= 8)     // due secondi per aprire gli occhi
+    if (L == None || L.Buddy == None || L.GoalsWait > 8 || ++L.GoalsWait <= 8)     // two seconds to open your eyes
         return;
     for (i = 0; i < MapInfo.Objectif.Length; i++)
         if (MapInfo.Objectif[i].bPrimary && (!MapInfo.Objectif[i].bCompleted || MapInfo.Objectif[i].bAntiGoal)
@@ -1303,7 +1303,7 @@ function ShowGoals(CoopLink L)
                 2 * int(MapInfo.Objectif[i].bAntiGoal), None, MapInfo.Objectif[i].GoalText);
 }
 
-// Chi compare nelle vignette sta spesso lontano, e sul PC dell'amico non ci sarebbe: la vignetta resterebbe vuota.
+// Whoever appears in the comic panels is often far away, and would be missing on the guest's PC: the panel would stay empty.
 function ShowStars()
 {
     local CWndSFXTrigger W;
@@ -1327,7 +1327,7 @@ function ShowStars()
                 P.bAlwaysRelevant = True;
 }
 
-// Chiamata mentre il gioco mette la vignetta sullo schermo di chi ospita.
+// Called while the game puts the panel on the host's screen.
 function ShareWindow(float X, float Y)
 {
     local CWndOnTrigger W;
@@ -1366,7 +1366,7 @@ function ShareWindow(float X, float Y)
             W.Tar.bAlwaysRelevant = True;
         L.ClientWindow(W.Cam.Location, W.Tar, W.Tar.Location + W.vTarOffset, Pos, Size, W.CWndDuration, Moving,
             W.CWndBorderColor, W.FilterColor, W.FilterTexture, Look, Text, W.OnoTexture, OnoPos, OnoSize);
-        Log("COOP: vignetta" @ W.Tar @ Pos @ Size @ W.CWndDuration);
+        Log("COOP: comic panel" @ W.Tar @ Pos @ Size @ W.CWndDuration);
         return;
     }
 }
@@ -1381,7 +1381,7 @@ function PlayerController Host()
     return None;
 }
 
-// Come il checkpoint originale, per due: il personaggio che uno di voi vede o porta non sparisce.
+// Like the original checkpoint, for two: a character that either of you sees or carries does not disappear.
 function Checkpoint(CoopCheck C, Pawn P)
 {
     local XIIISaveGameTrigger T;
@@ -1401,9 +1401,9 @@ function Checkpoint(CoopCheck C, Pawn P)
                 T.ActorsToDestroy[i] = None;
     T.P = XIIIPlayerPawn(P);
     T.CleanMap();
-    if (Host() != None)                         // CoopHud lo gira anche all'amico
+    if (Host() != None)                         // CoopHud passes it on to the guest too
         Host().ReceiveLocalizedMessage(class<LocalMessage>(DynamicLoadObject("XIII.XIIISaveMessage", class'Class')), 1);
-    // Certi livelli ne fanno scattare uno prima ancora di dare le armi a XIII: e' l'inizio missione, gia' salvato.
+    // Some levels fire one before XIII even gets his weapons: it is the start of the mission, already saved.
     if (bKitDone && T.TeleporterName != "" && !(T.TeleporterName ~= "None"))
         Record(CheckpointNumber, T);
     T.Destroy();
@@ -1426,9 +1426,9 @@ function Record(int N, XIIISaveGameTrigger T)
         {
             Items[Items.Length] = Pack(Inv, Q);
             if (Weapon(Inv) != None && Weapon(Inv).bHaveSlave)
-                Items[Items.Length] = Pack(Inv, None);      // data due volte diventa doppia
+                Items[Items.Length] = Pack(Inv, None);      // given twice it becomes a double weapon
         }
-    if (Q != None)                              // i medikit che chi ospita ha finito e l'amico no
+    if (Q != None)                              // medkits the host has run out of and the guest has not
         for (Inv = Q.Inventory; Inv != None; Inv = Inv.Inventory)
             if (Shareable(Inv) && InStr(IdOf(Inv), "/") < 0 && FindLoot(P, IdOf(Inv)) == None)
                 Items[Items.Length] = Pack(Inv, None);
@@ -1442,12 +1442,12 @@ function Record(int N, XIIISaveGameTrigger T)
     if (P.Weapon != None)
         S = S $ P.Weapon.Class.Name;
     if (N > 0)
-        class'CoopSave'.Default.bIntro = True;      // gia' a missione avviata: non si torna all'inizio
+        class'CoopSave'.Default.bIntro = True;      // mission already under way: no going back to the start
     class'CoopSave'.static.Put(MapName $ "|" $ N, S, Items);
-    Log("COOP: salvato" @ MapName @ N @ S @ Items.Length @ "oggetti");
+    Log("COOP: saved" @ MapName @ N @ S @ Items.Length @ "objects");
 }
 
-// Una riga per oggetto; delle munizioni vale la scorta piu' grande tra le due, dei medikit la media.
+// One line per object; for ammo the larger of the two supplies counts, for medkits the average.
 function string Pack(Inventory Inv, Pawn Other)
 {
     local Inventory B;
@@ -1465,7 +1465,7 @@ function string Pack(Inventory Inv, Pawn Other)
         if (Keep[i] == "Charge" && Inv.IsA('Med') && Other != None && B != None)
             V = string((Inv.Charge + B.Charge + 1) / 2);
         else if (Keep[i] == "Charge" && Inv.IsA('Med') && Links[1] != None)
-            V = string((Inv.Charge + 1) / 2);   // ce l'ha uno solo
+            V = string((Inv.Charge + 1) / 2);   // only one of you has it
         S = S $ "|" $ V;
     }
     return S;
@@ -1484,13 +1484,13 @@ function Unpack(Inventory Inv, string S)
     }
 }
 
-// Le missioni che XIII comincia senza le cose di prima (NextMapKeepInventory della mappa precedente).
+// Missions that XIII starts without his earlier gear (NextMapKeepInventory of the previous map).
 function bool BareStart()
 {
     return MapName ~= "Banque01" || MapName ~= "Kello01a" || MapName ~= "SSH101a" || MapName ~= "Sanc01" || MapName ~= "Bateau01";
 }
 
-// Riavviando il motore rida' lo zaino con cui si era entrati nel livello: sommato a quello salvato raddoppiava medikit e munizioni.
+// On restart the engine gives back the bag you entered the level with: added to the saved one, it doubled medkits and ammo.
 function EmptyBag(Pawn P)
 {
     local array<Inventory> Bag;
@@ -1506,7 +1506,7 @@ function EmptyBag(Pawn P)
     P.Weapon = None;
 }
 
-// Prima le abilita' e le munizioni, poi le armi, che le cercano.
+// Skills and ammo first, then the weapons, which look for them.
 function GiveKit(Pawn P)
 {
     local class<Inventory> C;
@@ -1516,7 +1516,7 @@ function GiveKit(Pawn P)
 
     Key = class'CoopSave'.static.Field(From, 0) $ "|" $ class'CoopSave'.static.Field(From, 1);
     if (int(class'CoopSave'.static.Field(From, 1)) == 0 && BareStart())
-        return;                                 // i salvataggi fatti prima del 24 dicembre 2026 hanno qui le armi sbagliate
+        return;                                 // saves made before 24 December 2026 have the wrong weapons here
     for (Turn = 0; Turn < 2; Turn++)
         for (i = 0; i < class'CoopSave'.Default.Kit.Length; i++)
         {
@@ -1536,9 +1536,9 @@ function GiveKit(Pawn P)
                 Weapon(Inv).PickupAmmoCount = 0;
             Inv.GiveTo(P);
             if (!Inv.bDeleteMe)
-                Unpack(Inv, S);                 // GiveTo rimette alcuni valori di partenza
+                Unpack(Inv, S);                 // GiveTo resets some values to their defaults
             if (Inv.IsA('Med'))
-                Inv.Charge = Min(Inv.Charge, 5);    // ponytail: i salvataggi col raddoppio di prima ne hanno a decine
+                Inv.Charge = Min(Inv.Charge, 5);    // ponytail: saves made with the old doubling bug hold dozens of them
         }
     for (Inv = P.Inventory; Inv != None; Inv = Inv.Inventory)
         if (Weapon(Inv) != None && !Weapon(Inv).bIsSlave && string(Inv.Class.Name) ~= class'CoopSave'.static.Field(From, 6))
@@ -1554,7 +1554,7 @@ function Resume(Pawn P)
 
     P.Health = Max(P.Default.Health * 0.25 + 1, int(class'CoopSave'.static.Field(From, 3)));
     T = FromTrigger();
-    Log("COOP: ripreso da" @ From @ T @ P.Location);
+    Log("COOP: resumed from" @ From @ T @ P.Location);
     if (T == None)
         return;
     P.SpeedFactorLimit = float(class'CoopSave'.static.Field(From, 4));
@@ -1562,7 +1562,7 @@ function Resume(Pawn P)
     foreach AllActors(class'MapInfo', M)
         break;
     if (M != None)
-        M.InitialInv.Length = 0;                // la dotazione d'inizio missione e' gia' in quella salvata
+        M.InitialInv.Length = 0;                // the mission's starting kit is already in the saved one
     S = class'CoopSave'.static.Field(From, 5);
     for (i = 0; M != None && i < Min(Len(S), M.Objectif.Length); i++)
     {
@@ -1578,14 +1578,14 @@ function Resume(Pawn P)
     T.Destroy();
 }
 
-// Dalla pausa di chi ospita.
+// From the host's pause menu.
 function RestartFromLast()
 {
     if (RestartAt == 0 && Level.NextURL == "")
         RestartAt = FMax(0.01, Level.TimeSeconds);
 }
 
-// Blocca o libera un giocatore, qui e sul suo computer.
+// Freezes or frees a player, here and on their computer.
 function Freeze(PlayerController PC, bool bOn)
 {
     local name S;
@@ -1603,9 +1603,9 @@ function Freeze(PlayerController PC, bool bOn)
         PC.ClientGotoState(S, '');
 }
 
-//------------------------------------------------------------------ interruttori dell'amico, cambio livello
+//------------------------------------------------------------------ the guest's switches, level change
 
-// Come fa il gioco per chi ospita (XIIIPlayerInteraction), ma dal server e con lo sguardo dell'amico.
+// What the game does for the host (XIIIPlayerInteraction), but from the server and with the guest's view.
 function Actor UseTarget(XIIIPlayerController PC)
 {
     local Actor A;
@@ -1635,13 +1635,13 @@ function Actor UseTarget(XIIIPlayerController PC)
     return None;
 }
 
-// Porte e oggetti rompibili l'amico li vede gia' da se'.
+// The guest already sees doors and breakable objects on their own.
 function bool Switchable(Actor A)
 {
     return XIIITriggers(A) != None && !A.bDeleteMe && XIIITriggers(A).bCanBeLocked && !A.IsA('CamViewTrigger');
 }
 
-// Le condizioni del gioco (XIIIPlayerInteraction) per prendere un corpo, o un ostaggio alle spalle.
+// The game's conditions (XIIIPlayerInteraction) for picking up a body, or a hostage from behind.
 function bool Graspable(XIIIPawn Me, XIIIPawn P, vector HitLoc, float Dist)
 {
     if (Me == None || P == None || P.bDeleteMe || IsPlayer(P) || Me.LHand == None || Me.LHand.pOnShoulder != None)
@@ -1664,7 +1664,7 @@ function LookForUse(CoopLink G)
     A = UseTarget(PC);
     P = XIIIPawn(Seen);
     if (P != None && P.bIsDead && P.bSearchable && P.Inventory != None)
-        PC.SearchPawn(P);                       // come per chi ospita: basta guardare il corpo
+        PC.SearchPawn(P);                       // same as for the host: looking at the body is enough
     if (A != None && A.IsA('TyrolTrigger'))
         G.UseKind = 4;
     else if (XIIIPawn(A) != None)
@@ -1675,7 +1675,7 @@ function LookForUse(CoopLink G)
         G.UseKind = 5;
 }
 
-//------------------------------------------------------------------ ostaggi, corpi, rampino
+//------------------------------------------------------------------ hostages, bodies, grappling hook
 
 function Take(CoopLink L, XIIIPawn P)
 {
@@ -1684,7 +1684,7 @@ function Take(CoopLink L, XIIIPawn P)
     Me = XIIIPawn(PCOf(L).Pawn);
     if (Me == None || Me.LHand == None || Me.LHand.pOnShoulder != None)
         return;
-    Log("COOP: prende" @ P @ P.bIsDead);
+    Log("COOP: picks up" @ P @ P.bIsDead);
     Me.LHand.GrabPawn(P);
     Me.CheckMaluses();
     SyncHeld(L);
@@ -1701,7 +1701,7 @@ function Drop(CoopLink L)
     SyncHeld(L);
 }
 
-// Cio' che un giocatore porta, visto dall'altro. Il braccio in soggettiva resta solo a chi lo usa.
+// What a player carries, as seen by the other. The first-person arm stays visible only to its owner.
 function SyncHeld(CoopLink L)
 {
     local XIIIPawn Me;
@@ -1710,7 +1710,7 @@ function SyncHeld(CoopLink L)
     Me = XIIIPawn(PCOf(L).Pawn);
     if (Me != None)
     {
-        Me.bCanBeGrabbed = False;               // o ci si prenderebbe in ostaggio a vicenda
+        Me.bCanBeGrabbed = False;               // or you could take each other hostage
         H = Me.LHand;
     }
     if (L.Held != None && H != None && H.IsInState('UnGrabbing'))
@@ -1735,7 +1735,7 @@ function SyncHeld(CoopLink L)
             if (!L.Held.bCorpse)
             {
                 L.Held.Source = H.pOnShoulder;
-                H.pOnShoulder.bAlwaysRelevant = True;       // o, lasciato a terra, all'amico non riappare
+                H.pOnShoulder.bAlwaysRelevant = True;       // or, once dropped, it does not reappear for the guest
             }
             if (H.pOnShoulder.Skins.Length > 0)
                 L.Held.Skin = H.pOnShoulder.Skins[0];
@@ -1749,7 +1749,7 @@ function SyncHeld(CoopLink L)
     if (L != GuestLink())
         return;
     L.SetHidden(H.TheHeldBody, True);
-    // Se qui l'animazione del braccio dell'amico non scorre, la finisco io.
+    // If the animation of the guest's arm does not advance here, I finish it.
     if (H.IsInState('Holding'))
         L.Stuck = 0;
     else if (++L.Stuck > 6)
@@ -1774,9 +1774,9 @@ function SyncHooks(CoopLink G)
     HooksFor = G;
 }
 
-// Come l'originale, ma l'amico parte per primo con un messaggio suo (vedi ClientGo) e chi ospita
-// aspetta che gli sia arrivato. Se il livello toglie l'equipaggiamento lo toglie a tutti e due.
-// L'amico arriva a mani vuote e riceve la dotazione di chi ospita (ShareLoot), cosi' non si raddoppia.
+// Same as the original, but the guest leaves first with a message of their own (see ClientGo) and the host
+// waits until it has arrived. If the level takes the gear away, it does so for both.
+// The guest arrives empty-handed and gets the host's kit (ShareLoot), so nothing is doubled.
 function ProcessServerTravel(string URL, bool bItems)
 {
     local CoopLink G;
@@ -1788,12 +1788,12 @@ function ProcessServerTravel(string URL, bool bItems)
         Super.ProcessServerTravel(URL, bItems);
         return;
     }
-    Log("COOP: cambio livello" @ URL);
+    Log("COOP: level change" @ URL);
     G.ClientGo();
     PCOf(OtherLink(G)).PreClientTravel();
     if (MapInfo != None && !MapInfo.NextMapKeepInventory)
     {
-        // Non scorrendo la catena dell'inventario: un'arma distrutta porta con se' le munizioni, e la catena si spezza.
+        // Not by walking the inventory chain: a destroyed weapon takes its ammo with it, and the chain breaks.
         foreach DynamicActors(class'Inventory', Inv)
             if (IsPlayer(Pawn(Inv.Owner)) && (Weapon(Inv) != None || Armor(Inv) != None || Ammunition(Inv) != None || XIIIItems(Inv) != None))
                 Inv.Destroy();
@@ -1803,8 +1803,8 @@ function ProcessServerTravel(string URL, bool bItems)
     Level.NextSwitchCountdown = 1.5;
 }
 
-// L'originale fa partire filmato e cambio livello per ogni giocatore: basta una volta, da chi ospita.
-// Missione fallita (obiettivo perso, ostaggio morto...) o sconfitta: invece del menu si riparte dall'ultimo checkpoint.
+// The original starts cutscene and level change for each player: once is enough, from the host.
+// Mission failed (objective lost, hostage dead...) or defeat: instead of the menu, restart from the last checkpoint.
 function EndGame(PlayerReplicationInfo Winner, string Reason)
 {
     Super.EndGame(Winner, Reason);
@@ -1816,10 +1816,10 @@ function EndGame(PlayerReplicationInfo Winner, string Reason)
         RestartAt = Level.TimeSeconds + 3.5;
 }
 
-//------------------------------------------------------------------ bottino condiviso
+//------------------------------------------------------------------ shared loot
 
-// Quello che uno trova (a terra, sui corpi, da un evento) arriva uguale anche all'altro: munizioni e
-// medikit nella stessa quantita', armi, chiavi e oggetti di missione una volta. Consumare non toglie all'altro.
+// What one player finds (on the ground, on bodies, from an event) also reaches the other: ammo and
+// medkits in the same amount, weapons, keys and mission items once. Using something does not take it from the other.
 function ShareLoot(CoopLink Me, CoopLink Other)
 {
     local bool bGave;
@@ -1844,8 +1844,8 @@ function ShareLoot(CoopLink Me, CoopLink Other)
         }
         Me.LootAmount[i] = N;
     }
-    // Finito o tolto: il prossimo trovato conta come nuovo. Gli oggetti di missione (con "/") invece
-    // restano segnati, o quello usato da uno tornerebbe indietro dall'altro.
+    // Used up or removed: the next one found counts as new. Mission items (with "/") instead
+    // stay marked, or one used by a player would come back from the other.
     for (i = 0; i < Me.LootId.Length; i++)
         if (InStr(Me.LootId[i], "/") < 0 && FindLoot(PCOf(Me).Pawn, Me.LootId[i]) == None)
             Me.LootAmount[i] = 0;
@@ -1853,7 +1853,7 @@ function ShareLoot(CoopLink Me, CoopLink Other)
     LoadGuns(PCOf(Other).Pawn, bGave);
 }
 
-// I medikit non si raddoppiano: quello trovato va a chi ne ha meno.
+// Medkits are not doubled: a found one goes to whoever has fewer.
 function int SplitMed(CoopLink Me, CoopLink Other, Inventory Inv, int Found)
 {
     local Inventory B;
@@ -1870,7 +1870,7 @@ function int SplitMed(CoopLink Me, CoopLink Other, Inventory Inv, int Found)
     return Inv.Charge;
 }
 
-// Al cambio di missione parte solo chi ospita, e l'amico riceve le sue stesse cose: a testa la media, non il massimo.
+// Only the host travels between missions, and the guest gets the same gear: the average each, not the maximum.
 function EvenMeds(CoopLink A, CoopLink B)
 {
     local Inventory Inv, Mine;
@@ -1891,8 +1891,8 @@ function EvenMeds(CoopLink A, CoopLink B)
         }
 }
 
-// Un'arma data scarica l'amico la crederebbe carica: al primo colpo il conto (un byte) andrebbe sotto zero e
-// chi ospita non lo farebbe piu' sparare. Quindi arriva gia' carica; le munizioni in tutto restano quelle.
+// The guest would think that a weapon given empty is loaded: at the first shot the count (a byte) would drop below zero and
+// the host would no longer let them fire. So it arrives loaded; the total ammo stays the same.
 function LoadGuns(Pawn P, bool bNew)
 {
     local Inventory Inv;
@@ -1920,7 +1920,7 @@ function bool Shareable(Inventory Inv)
     return Ammunition(Inv) != None || Armor(Inv) != None || (Powerups(Inv) != None && !Inv.IsA('XIIIThingsToSave'));
 }
 
-// Le chiavi sono tutte della stessa classe: le distingue il nome.
+// Keys all share one class: the name tells them apart.
 function string IdOf(Inventory Inv)
 {
     if (Keys(Inv) != None)
@@ -1949,7 +1949,7 @@ function Inventory FindLoot(Pawn P, string Id)
     return None;
 }
 
-// Lo stesso avviso a schermo di quando si raccoglie qualcosa.
+// The same on-screen notice as when you pick something up.
 function Notice(CoopLink To, Inventory Src)
 {
     if (Src.PickupClass != None)
@@ -1970,7 +1970,7 @@ function GiveLoot(CoopLink To, Inventory Src, int Extra, bool bFirst)
     if (Copy != None)
     {
         Before = AmountOf(Copy);
-        if (bFirst)                             // dotazione di partenza: si pareggia, non si somma
+        if (bFirst)                             // starting kit: made equal, not added up
         {
             Extra = AmountOf(Src) - Before;
             if (Extra <= 0)
@@ -1990,7 +1990,7 @@ function GiveLoot(CoopLink To, Inventory Src, int Extra, bool bFirst)
         return;
     }
     if (InStr(Id, "/") >= 0 && To.LootAmount[i] > 0)
-        return;                                 // l'ha gia' avuto e usato
+        return;                                 // already had it and used it
     Copy = Spawn(Src.Class, P,, P.Location);
     if (Copy == None)
         return;
@@ -1998,10 +1998,10 @@ function GiveLoot(CoopLink To, Inventory Src, int Extra, bool bFirst)
     Copy.Event = Src.Event;
     Copy.Tag = Src.Tag;
     if (XIIIItems(Copy) != None)
-        XIIIItems(Copy).EventCausedOnPick = '';     // l'evento della raccolta e' gia' scattato
+        XIIIItems(Copy).EventCausedOnPick = '';     // the pickup event has already fired
     if (Keys(Copy) != None)
         Keys(Copy).KeyCodeName = Keys(Src).KeyCodeName;
-    if (Weapon(Copy) != None)                       // le munizioni si contano a parte
+    if (Weapon(Copy) != None)                       // ammo is counted separately
     {
         Weapon(Copy).PickupAmmoCount = 0;
         Weapon(Copy).ReloadCount = 0;
@@ -2014,14 +2014,14 @@ function GiveLoot(CoopLink To, Inventory Src, int Extra, bool bFirst)
     To.LootAmount[i] += Max(1, Extra);
     if (!bFirst)
         Notice(To, Src);
-    Log("COOP: condiviso" @ Id @ Extra @ "con" @ To.BuddyName);
+    Log("COOP: shared" @ Id @ Extra @ "with" @ To.BuddyName);
 }
 
-//------------------------------------------------------------------ filmati
+//------------------------------------------------------------------ cutscenes
 
 function UpdateCine()
 {
-    local CoopLink H, G;            // chi ospita, l'amico
+    local CoopLink H, G;            // host, guest
     local Pawn P;
     local Actor A;
     local vector L;
@@ -2041,9 +2041,9 @@ function UpdateCine()
         G.CamRoll = R.Roll;
         G.CamFOV = PCOf(H).FOVAngle;
     }
-    // L'amico sparisce durante i filmati e quando chi ospita gli finisce dentro.
+    // The guest disappears during cutscenes and when the host ends up inside them.
     G.HideBody(0, P, bNow || G.Inside(PCOf(H).Pawn, P));
-    // Dove non c'e' un filmato iniziale il motore lo lascia ad aspettare un'inquadratura che qui non arriva.
+    // Where there is no opening cutscene the engine leaves the guest waiting for a shot that never comes here.
     if (!bNow && !IsDown(G) && P != None && PCOf(G).IsInState('WaitForFirstDisplay'))
         Freeze(PCOf(G), False);
     if (bNow == G.bCine)
@@ -2053,13 +2053,13 @@ function UpdateCine()
         Freeze(PCOf(G), bNow);
     if (P != None)
     {
-        // Nel filmato l'amico non ingombra: altrimenti i due corpi finiscono uno dentro l'altro.
+        // During a cutscene the guest does not block: otherwise the two bodies end up inside each other.
         P.SetCollision(!bNow, !bNow, !bNow);
-        // Un filmato puo' spostare XIII, anche addosso all'amico: alla fine ricompare accanto a lui.
+        // A cutscene can move XIII, even on top of the guest: at the end the guest reappears next to him.
         if (!bNow && G.Buddy != None && (!NearBuddy(G) || VSize(G.Buddy.Location - P.Location) < 80))
             PutBeside(P, G.Buddy);
     }
-    Log("COOP: filmato" @ bNow);
+    Log("COOP: cutscene" @ bNow);
 }
 
 function bool NearBuddy(CoopLink L)
@@ -2075,13 +2075,13 @@ function Relay(PlayerController From, class<LocalMessage> M, int Switch, Pawn Sp
         && M.Name != 'XIIISaveMessage' && M.Name != 'XIIIEndGameMessage' && M.Name != 'XIIIMissionCompletedMessage'))
         return;
     if (M.Name == 'XIIIDialogMessage' && Switch >= 4)
-        return;                     // "non posso portarne altre": riguarda solo chi ospita
+        return;                     // "cannot carry any more": concerns only the host
     L = LinkOf(From);
     if (L == None)
         return;
     if (NetConnection(From.Player) != None)
     {
-        L.ClientHudMessage(M, Switch, Speaker, Text);   // scritto sullo schermo dell'amico, che qui e' finto: "?!!" di chi lo nota
+        L.ClientHudMessage(M, Switch, Speaker, Text);   // written on the guest's screen, which is a fake one here: the "?!!" of whoever notices them
         return;
     }
     L = OtherLink(L);
@@ -2096,7 +2096,7 @@ function Relay(PlayerController From, class<LocalMessage> M, int Switch, Pawn Sp
     }
 }
 
-// Il nome del file della voce lo costruisco come fa DialogueManager.Speak: livello_personaggio_numero.
+// I build the voice file's name the way DialogueManager.Speak does: level_character_number.
 function SendVoice(CoopLink L, string Text)
 {
     local DialogueManager D;
@@ -2122,13 +2122,13 @@ function SendVoice(CoopLink L, string Text)
             Num = "0" $ Num;
         Talker = D.Speakers[s].Pawn;
         if (Talker != None && Talker.IsA('gennmi'))
-            Talker = Talker.Instigator;     // soldato creato durante la missione
+            Talker = Talker.Instigator;     // soldier created during the mission
         L.ClientVoice(Level.Title $ "_" $ Who $ "_" $ Num, Talker);
         return;
     }
 }
 
-//------------------------------------------------------------------ a terra, soccorso, sconfitta
+//------------------------------------------------------------------ down, rescue, defeat
 
 function bool IsDown(CoopLink L)
 {
@@ -2147,7 +2147,7 @@ function byte DownLeft(CoopLink L)
     return Max(1, int(L.DownUntil - Level.TimeSeconds));
 }
 
-// Chi soccorre resta esposto: puo' muoversi poco, non sparare, e se cade anche lui avete perso.
+// The rescuer stays exposed: they can barely move and cannot shoot, and if they fall too you have lost.
 function UpdateDown(CoopLink Me, CoopLink Other, float DeltaTime)
 {
     local Pawn P;
@@ -2161,7 +2161,7 @@ function UpdateDown(CoopLink Me, CoopLink Other, float DeltaTime)
         if (Other.bHelp && (P.Weapon == None || !P.Weapon.IsInState('NormalFire')))
         {
             Me.Rescue += DeltaTime;
-            Me.DownUntil += DeltaTime;          // il tempo si ferma mentre lo aiutano
+            Me.DownUntil += DeltaTime;          // the timer stops while they are being helped
         }
         else
             Me.Rescue = 0;
@@ -2176,19 +2176,19 @@ function UpdateDown(CoopLink Me, CoopLink Other, float DeltaTime)
         PCOf(Me).Pawn.Health = PCOf(Me).Pawn.Default.Health * 0.4;
         if (!Me.bCine)
             Freeze(PCOf(Me), False);
-        Log("COOP: rialzato" @ PCOf(Me).Pawn);
+        Log("COOP: revived" @ PCOf(Me).Pawn);
     }
     else if (Level.TimeSeconds > Me.DownUntil)
         Lose(Me);
 }
 
-// Uno perso, persi tutti e due: si riparte insieme dall'ultimo checkpoint.
+// One lost, both lost: you restart together from the last checkpoint.
 function Lose(CoopLink L)
 {
     if (RestartAt > 0 || Level.NextURL != "")
         return;
-    Log("COOP: sconfitta" @ PCOf(L).Pawn);
-    RestartAt = Level.TimeSeconds + 3.5;        // prima del menu di fine partita, che arriva dopo 4 secondi
+    Log("COOP: defeat" @ PCOf(L).Pawn);
+    RestartAt = Level.TimeSeconds + 3.5;        // before the game over menu, which comes after 4 seconds
     EndGame(PCOf(L).PlayerReplicationInfo, "PlayerKilled");
 }
 
@@ -2203,7 +2203,7 @@ function bool PreventDeath(Pawn Killed, Controller Killer, class<DamageType> Dam
         return Super.PreventDeath(Killed, Killer, DamageType, HitLocation);
 
     if (DamageType == class'Gibbed' && Killer != None && Killer != Killed.Controller && LinkOf(Killer) != None)
-        return True;                            // i due corpi si sono sovrapposti: il motore ucciderebbe l'altro
+        return True;                            // the two bodies overlapped: the engine would kill the other player
     Killed.Health = 1;
     if (IsDown(Me) || RestartAt > 0 || Level.NextURL != "")
         return True;
@@ -2214,12 +2214,12 @@ function bool PreventDeath(Pawn Killed, Controller Killer, class<DamageType> Dam
     }
     Me.DownUntil = Level.TimeSeconds + DOWN_TIME;
     Me.Rescue = 0;
-    Other.bHelp = False;                        // il tasto va premuto da adesso in poi
-    if (Killer == None || (Killer == Killed.Controller && DamageType != None && InStr(Caps(DamageType.Name), "FELL") >= 0))   // dove sta sarebbe irraggiungibile
+    Other.bHelp = False;                        // the key has to be pressed from now on
+    if (Killer == None || (Killer == Killed.Controller && DamageType != None && InStr(Caps(DamageType.Name), "FELL") >= 0))   // where they are they could not be reached
         PutBeside(Killed, PCOf(Other).Pawn);
     Drop(Me);
     Freeze(PCOf(Me), True);
-    Log("COOP: a terra" @ Killed @ DamageType @ Killer @ Killed.Location @ PCOf(Other).Pawn.Location);
+    Log("COOP: down" @ Killed @ DamageType @ Killer @ Killed.Location @ PCOf(Other).Pawn.Location);
     return True;
 }
 
@@ -2241,7 +2241,7 @@ function int ReduceDamage(int Damage, Pawn injured, Pawn instigatedBy, vector Hi
         if (Damage > 0 && L == GuestLink() && DamageType != None)
             ToGuest(injured.hHitSound, 0, injured, DamageType.Default.SoundType, Damage);
     }
-    // HitLocation qui e' la parte del corpo: zero = testa, o colpo che stordisce.
+    // HitLocation here is the body part: zero = head, or a stunning blow.
     else if (Damage > 1 && HitLocation != vect(0,0,0) && injured != None && (IAController(injured.Controller) != None || injured == Boss)
         && instigatedBy != None && LinkOf(instigatedBy.Controller) != None && BothUp())
         Damage = Max(1, Damage * ENEMY_TOUGH);
@@ -2253,7 +2253,7 @@ function int ReduceDamage(int Damage, Pawn injured, Pawn instigatedBy, vector Hi
     return Super.ReduceDamage(Damage, injured, instigatedBy, HitLocation, Momentum, DamageType);
 }
 
-//------------------------------------------------------------------ teletrasporto (tasto H)
+//------------------------------------------------------------------ teleport (H key)
 
 function Teleport(CoopLink Me)
 {
@@ -2264,16 +2264,16 @@ function Teleport(CoopLink Me)
     if (Other == None || PCOf(Me).Pawn == None || PCOf(Other).Pawn == None || Me.bCine || Other.bCine || RestartAt > 0)
         return;
     if (IsDown(Me) || IsDown(Other))
-        Why = "Uno dei due e' a terra";
+        Why = "One of you is down";
     else if (Level.TimeSeconds - FMax(Me.LastHurt, Other.LastHurt) < CALM_TIME && FMax(Me.LastHurt, Other.LastHurt) > 0)
-        Why = "Vi stanno sparando";
+        Why = "You are under fire";
     else if (Me.Buddy != None && NearBuddy(Me))
-        Why = "Siete gia' vicini";
+        Why = "You are already close";
     else if ((PCOf(Other).Pawn.Physics != PHYS_Walking && PCOf(Other).Pawn.Physics != PHYS_Swimming) || !PutBeside(PCOf(Me).Pawn, PCOf(Other).Pawn))
-        Why = "Li' non c'e' posto, riprova";
+        Why = "No room there, try again";
     if (Why == "")
-        Log("COOP: teletrasporto" @ PCOf(Me).Pawn);
-    else if (Level.TimeSeconds > Me.NextWhy)    // tenendo premuto H la riga si ripeterebbe di continuo
+        Log("COOP: teleport" @ PCOf(Me).Pawn);
+    else if (Level.TimeSeconds > Me.NextWhy)    // while H is held the line would repeat endlessly
     {
         Me.NextWhy = Level.TimeSeconds + 3;
         PCOf(Me).ClientMessage(Why);
@@ -2298,15 +2298,15 @@ defaultproperties
     Keep(10)="Tag"
 }
 
-// Per dialoghi, obiettivi, filmati e boss il gioco chiama XIII il primo giocatore della lista, cioe' l'ultimo entrato:
-// l'amico. Rimetto in testa chi ospita, prima che il livello cominci.
+// For dialogue, objectives, cutscenes and bosses the game calls XIII the first player in the list, that is the last to join:
+// the guest. I put the host back in front before the level starts.
 event PostLogin(PlayerController NewPlayer)
 {
     local PlayerController H;
 
     Super.PostLogin(NewPlayer);
     if (!bStarted && NetConnection(NewPlayer.Player) != None)
-        Start();                    // prima che all'amico arrivi la pausa: se poi se ne perde la fine, il suo mondo resta fermo
+        Start();                    // before the pause reaches the guest: if the end of it is then lost, their world stays frozen
     H = Host();
     if (H == None || H == NewPlayer)
         return;

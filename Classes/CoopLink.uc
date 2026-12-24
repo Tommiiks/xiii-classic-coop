@@ -1,40 +1,40 @@
 //=============================================================================
-// CoopLink: uno per giocatore. Porta sul suo computer cio' che riguarda il compagno
-// (nome, posizione, a terra) e, all'amico, la telecamera e i testi dei filmati.
+// CoopLink: one per player. Brings to their computer what concerns the buddy
+// (name, position, down) and, to the guest, the camera and texts of cutscenes.
 //=============================================================================
 class CoopLink extends Info;
 
-var HudDialog Line;             // la battuta arrivata da chi ospita, ora sullo schermo
-var Pawn Mouth;                 // chi la sta dicendo
+var HudDialog Line;             // the line received from the host, now on screen
+var Pawn Mouth;                 // who is saying it
 var float MouthUntil;
 var Pawn Buddy;
 var string BuddyName;
 var vector BuddyLoc;
-var byte SelfDown, BuddyDown;       // secondi rimasti; 0 = in piedi
-var byte Help;                      // con uno a terra: percentuale del soccorso; 255 = nessuno abbastanza vicino
-var bool bHelp;                     // solo server: tiene premuto Usa
+var byte SelfDown, BuddyDown;       // seconds left; 0 = standing
+var byte Help;                      // with a player down: rescue percentage; 255 = nobody close enough
+var bool bHelp;                     // server only: is holding Use
 var bool bCine;
-var byte UseKind;                   // cosa ha davanti che sul suo PC non esiste, lo cerca il server: vedi CoopHud.UseText
-var CoopHeld Held;                  // l'ostaggio o il corpo che porta
-var bool bBuddyHangs;               // rampino, teleferica o arrampicata
-var vector BuddyRope;               // dove e' agganciato il rampino del compagno; zero = da nessuna parte
+var byte UseKind;                   // what is in front of them that does not exist on their PC, found by the server: see CoopHud.UseText
+var CoopHeld Held;                  // the hostage or body they carry
+var bool bBuddyHangs;               // grappling hook, zip line or climbing
+var vector BuddyRope;               // where the buddy's hook is attached; zero = nowhere
 var vector CamLoc;
-var int CamPitch, CamYaw, CamRoll;  // interi: un rotator replicato perde precisione e la camera scatta
+var int CamPitch, CamYaw, CamRoll;  // integers: a replicated rotator loses precision and the camera stutters
 var float CamFOV;
 
-var Pawn Looker[4];                 // personaggi vicini all'amico e chi guardano: il gioco gira le teste
-var Actor LookAt[4];                // solo sul PC di chi ospita, sul suo le gira questo attore
+var Pawn Looker[4];                 // characters near the guest and whom they look at: the game turns their heads
+var Actor LookAt[4];                // only on the host's PC; on the guest's this actor turns them
 
-var Pawn Boss;                      // il boss con la barra della vita
+var Pawn Boss;                      // the boss with the health bar
 var int BossHealth, BossMax, GoalsWait;
 var string BossName;
-var color Tint, WasTint;            // la tinta dello schermo: il rosso degli allarmi, il bianco dei ricordi
+var color Tint, WasTint;            // the screen tint: red for alarms, white for memories
 var float TintSpeed;
 
-var byte Mood[3];                   // quanti nemici in attesa, in allarme, all'attacco: decidono la musica
+var byte Mood[3];                   // how many enemies are waiting, alarmed, attacking: they decide the music
 
 var byte WasMood[3];
-var array<AudioTrigger> Zones;      // zone con una musica o un suono proprio
+var array<AudioTrigger> Zones;      // zones with their own music or sound
 var array<byte> InZone;
 var float NextZone;
 var bool bZones;
@@ -43,27 +43,27 @@ var Pawn WasLooker[4];
 var float HeadYaw[4];
 var Pawn HidPawn[2];
 var byte bHid[2];
-var float DownUntil, Rescue, LastHurt, NextWhy;     // solo server
+var float DownUntil, Rescue, LastHurt, NextWhy;     // server only
 var byte Stuck;
 var CoopRope Rope;
 var name HangPose;
 var rotator FallRot;
-var array<HookPoint> Hooks;         // amico: i punti da rampino, che di loro non passano in rete
+var array<HookPoint> Hooks;         // guest: the hook points, which are not replicated on their own
 var float NextOwn;
-var bool bWatching;                 // solo server: l'amico sta guardando un video tra le missioni
-var bool bVideo, bOver;             // solo amico: in corso, finito
-var array<Actor> Fume;              // solo amico: gli effetti che chi ospita mi ha fatto accendere
-var array<Pawn> Known;              // solo amico: i personaggi di cui ho gia' chiesto a chi ospita
-var DecoWeapon Deco;                // solo amico: la sedia che ha in mano, e l'arma di prima
+var bool bWatching;                 // server only: the guest is watching a video between missions
+var bool bVideo, bOver;             // guest only: running, finished
+var array<Actor> Fume;              // guest only: the effects the host made me switch on
+var array<Pawn> Known;              // guest only: the characters I have already asked the host about
+var DecoWeapon Deco;                // guest only: the chair in their hands, and the previous weapon
 var Weapon WasGun;
 var bool bDeco;
-var array<Mover> Slide;             // solo amico: cio' che scorre e dove deve arrivare
+var array<Mover> Slide;             // guest only: what is sliding and where it has to end up
 var array<vector> SlideTo;
 
-// Solo server: quanto aveva di ogni cosa all'ultimo controllo. Un aumento = l'ha appena trovato.
+// Server only: how much they had of each thing at the last check. An increase = they have just found it.
 var array<string> LootId;
 var array<int> LootAmount;
-var bool bLootReady;                // il primo giro registra solo la dotazione di partenza
+var bool bLootReady;                // the first round only records the starting kit
 
 replication
 {
@@ -119,12 +119,12 @@ simulated function ClientAmbient(Actor A, Sound S)
         A.AmbientSound = S;
 }
 
-// Vedi CoopGameInfo.SyncLooks.
+// See CoopGameInfo.SyncLooks.
 simulated function ClientPut(Actor A, vector P, rotator R)
 {
     if (Level.NetMode == NM_Client && A != None)
     {
-        A.bMovable = True;          // acceso solo nella mappa: qui l'oggetto e' rinato fisso, e il motore rifiuta di spostarlo
+        A.bMovable = True;          // set only in the map: here the object was recreated as fixed, and the engine refuses to move it
         A.SetLocation(P);
         A.SetRotation(R);
     }
@@ -137,20 +137,20 @@ simulated function ClientLook(Actor A, StaticMesh SM, byte F, float Sc)
     if (Sc > 0)
     {
         A.SetDrawScale(Sc);
-        A.bAlwaysRelevant = True;               // qui non serve ad altro: segna che la grandezza e' quella vera
+        A.bAlwaysRelevant = True;               // not needed for anything else here: marks that the size is the real one
     }
     if (A.StaticMesh != SM)
         A.StaticMesh = SM;
     if (A.IsA('BreakableMover') && (F & 1) == 0)
-        A.SetPropertyText("BreakedStaticMesh", string(SM));     // la rottura la rifa' il suo PC, ma senza questo pezzo lo nasconde
+        A.SetPropertyText("BreakedStaticMesh", string(SM));     // their PC does the breaking itself, but without this piece it hides it
     A.SetCollision((F & 2) != 0, (F & 4) != 0, (F & 8) != 0);
     A.bHidden = (F & 1) != 0;
     A.RefreshDisplaying();
 }
 
-//------------------------------------------------------------------ effetti: vedi CoopGameInfo.SyncFumes
-// Due effetti con la stessa particella: alla distruzione il motore la cancella due volte e il gioco cade.
-// Owner non basta, in un effetto appena nato e' ancora vuoto.
+//------------------------------------------------------------------ effects: see CoopGameInfo.SyncFumes
+// Two effects with the same particle: on destruction the engine deletes it twice and the game crashes.
+// Owner is not enough, it is still empty in an effect that has just been created.
 simulated function bool InUse(ParticleEmitter T)
 {
     local Emitter E;
@@ -165,8 +165,8 @@ simulated function bool InUse(ParticleEmitter T)
     return False;
 }
 
-// Path: messo a mano nella mappa. Le sue particelle non passano in rete, le carico dal file della mappa. Solo loro:
-// caricare l'effetto intero scriverebbe sopra a un oggetto vivo con lo stesso nome, e il gioco cade.
+// Path: placed by hand in the map. Its particles are not replicated, so I load them from the map file. Only them:
+// loading the whole effect would overwrite a live object with the same name, and the game crashes.
 simulated function ClientFume(int Id, class<Actor> C, vector Loc, rotator Rot, Actor B, name Bone, string Path, int Off, float Sc)
 {
     local Actor A;
@@ -178,20 +178,20 @@ simulated function ClientFume(int Id, class<Actor> C, vector Loc, rotator Rot, A
     if (Path == "" && Off != -2)
         foreach RadiusActors(class'Actor', A, 120, Loc)
             if (A.Class == C && !A.bDeleteMe && A.Tag != 'CoopFume')
-                return;                         // l'ha gia' fatto il mio PC
+                return;                         // my PC has already done it
     A = Spawn(C,,, Loc, Rot);
     if (A == None)
         return;
     while (Path != "")
     {
         i = InStr(Path, ",");
-        T = ParticleEmitter(FindObject(Left(Path, i), class'ParticleEmitter'));     // caricate insieme a un'altra che le usa
+        T = ParticleEmitter(FindObject(Left(Path, i), class'ParticleEmitter'));     // loaded together with another one that uses them
         if (T == None)
             T = ParticleEmitter(DynamicLoadObject(Left(Path, i), class'ParticleEmitter', True));
         if (T != None && !InUse(T))
             Emitter(A).Emitters[Emitter(A).Emitters.Length] = T;
         else
-            Log("COOP: particelle mancanti o gia' in uso" @ Left(Path, i) @ T);
+            Log("COOP: particles missing or already in use" @ Left(Path, i) @ T);
         Path = Mid(Path, i + 1);
     }
     if (Fume.Length < Id)
@@ -220,7 +220,7 @@ simulated function Switches(Emitter E, int Off, bool bBurst)
             }
 }
 
-// Off -1: chi ospita l'ha tolto.
+// Off -1: the host removed it.
 simulated function ClientFumeSet(int Id, int Off, bool bBurst)
 {
     if (Level.NetMode != NM_Client || Id > Fume.Length || Fume[Id - 1] == None)
@@ -228,7 +228,7 @@ simulated function ClientFumeSet(int Id, int Off, bool bBurst)
     if (Off >= 0)
         Switches(Emitter(Fume[Id - 1]), Off, bBurst);
     else if (Emitter(Fume[Id - 1]) == None || !Emitter(Fume[Id - 1]).AutoDestroy)
-        Fume[Id - 1].Destroy();                 // gli altri si spengono da soli
+        Fume[Id - 1].Destroy();                 // the others switch off on their own
 }
 
 simulated function ClientFumeSound(int Id, Sound S)
@@ -238,7 +238,7 @@ simulated function ClientFumeSound(int Id, Sound S)
     Fume[Id - 1].AmbientSound = S;
 }
 
-// Move e non SetLocation: chi ci sta sopra viene portato.
+// Move and not SetLocation: whoever stands on it is carried along.
 simulated function ClientSlide(Mover M, vector P, int Pitch, int Yaw, int Roll)
 {
     local int i;
@@ -254,14 +254,14 @@ simulated function ClientSlide(Mover M, vector P, int Pitch, int Yaw, int Roll)
             break;
     Slide[i] = M;
     SlideTo[i] = P;
-    M.bMovable = True;              // vedi ClientPut
+    M.bMovable = True;              // see ClientPut
     M.SetRotation(R);
     if (!M.bNoDelete)
     {
-        M.bInterpolating = False;   // rinato qui senza i suoi percorsi: il motore lo terrebbe fermo dov'e' nato
+        M.bInterpolating = False;   // recreated here without its paths: the engine would keep it where it was created
         M.SetPhysics(PHYS_None);
     }
-    M.RealPosition = P;             // ogni 4 secondi il motore ci rimette qui gli oggetti mobili dell'amico: bicchieri sul bancone che gira
+    M.RealPosition = P;             // every 4 seconds the engine puts the guest's moving objects back here: glasses on the rotating bar
     M.RealRotation = R;
 }
 
@@ -293,7 +293,7 @@ simulated function ClientFumeMove(int Id, vector Loc, rotator Rot)
     Fume[Id - 1].SetRotation(Rot);
 }
 
-// Le ombre sotto i personaggi il gioco le crea solo dove il personaggio nasce davvero.
+// The game creates the shadows under characters only where the character is really spawned.
 simulated function Shade(Pawn P)
 {
     if (P.bHidden && P.Shadow != None)
@@ -305,8 +305,8 @@ simulated function Shade(Pawn P)
         P.Shadow = Spawn(class'ShadowProjector', P,, P.Location);
 }
 
-// Vedi CoopGameInfo.SyncMimes. Rate: quanta parte dell'animazione passa in un secondo, 0 = subito la posa finale, -1 = normale.
-// Mode: 1 si ripete, 2 e' morto. Seq vuoto = fine del gesto.
+// See CoopGameInfo.SyncMimes. Rate: how much of the animation passes in one second, 0 = straight to the final pose, -1 = normal.
+// Mode: 1 loops, 2 is dead. Empty Seq = end of the gesture.
 simulated function ClientAct(Pawn P, byte Ch, name Seq, float Rate, byte Mode)
 {
     local name N;
@@ -324,7 +324,7 @@ simulated function ClientAct(Pawn P, byte Ch, name Seq, float Rate, byte Mode)
     if (Mode >= 2 && !P.IsInState('Dying'))
     {
         P.bIsDead = True;
-        P.GotoState('Dying');                       // qui non rialza piu' nessuno a fine animazione
+        P.GotoState('Dying');                       // here nobody gets back up at the end of the animation
         P.bPhysicsAnimUpdate = False;
         P.AnimBlendParams(12, 0, 0, 0);
         P.AnimBlendParams(14, 0, 0, 0);
@@ -332,7 +332,7 @@ simulated function ClientAct(Pawn P, byte Ch, name Seq, float Rate, byte Mode)
     }
     if (Ch == 0)
         P.bPhysicsAnimUpdate = False;
-    else if (Left(string(Seq), 3) == "Paf")         // colpito: come XIIIPawn.PlayTakeHit, che poi si spegne da se'
+    else if (Left(string(Seq), 3) == "Paf")         // hit: like XIIIPawn.PlayTakeHit, which then fades out by itself
     {
         P.AnimBlendParams(Ch, 0.2 + 0.6 * FRand(), 0, 0);
         P.bPaf = True;
@@ -357,7 +357,7 @@ simulated function ClientAct(Pawn P, byte Ch, name Seq, float Rate, byte Mode)
         P.PlayAnim(Seq, Rate / R, 0.12, Ch);
 }
 
-// In allerta corrono e aspettano con l'arma puntata.
+// When alerted they run and wait with the weapon raised.
 simulated function ClientStance(Pawn P, name S)
 {
     if (Level.NetMode != NM_Client || P == None)
@@ -367,7 +367,7 @@ simulated function ClientStance(Pawn P, name S)
         P.ChangeAnimation();
 }
 
-// Le porte a doppio senso si aprono dal lato opposto a chi spinge, e lo decide solo chi ospita.
+// Two-way doors open away from whoever pushes them, and only the host decides it.
 simulated function ClientSwing(Mover M, vector P, rotator R)
 {
     if (Level.NetMode != NM_Client || M == None)
@@ -375,21 +375,21 @@ simulated function ClientSwing(Mover M, vector P, rotator R)
     M.KeyPos[1] = P;
     M.KeyRot[1] = R;
     if (M.KeyNum == 1 && !M.bInterpolating)
-        M.SetRotation(M.BaseRot + R);           // si era gia' aperta dal lato sbagliato
+        M.SetRotation(M.BaseRot + R);           // it had already opened the wrong way
 }
 
 simulated function ClientDoor(Mover M, name S)
 {
     if (Level.NetMode != NM_Client || M == None)
         return;
-    Log("COOP: porta" @ M @ S);
+    Log("COOP: door" @ M @ S);
     if (S == M.Class.Name)
-        S = '';                     // cosi' il motore dice "nessuno stato"
+        S = '';                     // this is how the engine says "no state"
     if (!M.IsInState(S))
         M.GotoState(S);
 }
 
-// I personaggi appena comparsi qui: chiedo a chi ospita cosa stanno facendo.
+// Characters that have just appeared here: I ask the host what they are doing.
 simulated function MeetPawns(PlayerController PC)
 {
     local Pawn P;
@@ -400,8 +400,8 @@ simulated function MeetPawns(PlayerController PC)
         if (Known[i] == None || Known[i].bDeleteMe)
             Known.Remove(i, 1);
         else if (BaseSoldier(Known[i]) != None && !Known[i].bIsDead && !Known[i].IsAnimating(14))
-            Known[i].AnimBlendToAlpha(14, 0, 0.2);  // finito di sparare: BaseSoldier.AnimEnd lo fa solo da chi ospita
-    foreach DynamicActors(class'Pickup', K)     // fuori dal gioco in singolo Pickup li ingrandisce di meta', sedie comprese
+            Known[i].AnimBlendToAlpha(14, 0, 0.2);  // finished shooting: BaseSoldier.AnimEnd does this only on the host
+    foreach DynamicActors(class'Pickup', K)     // outside single player Pickup makes them half as big again, chairs included
         if (K.Role < ROLE_Authority && !K.bAlwaysRelevant && Abs(K.DrawScale - K.Default.DrawScale * 1.5) < 0.01)
             K.SetDrawScale(K.Default.DrawScale);
     foreach DynamicActors(class'Pawn', P)
@@ -420,7 +420,7 @@ simulated function MeetPawns(PlayerController PC)
     }
 }
 
-// Sedie, bottiglie e simili le mette in mano (e le toglie, dopo un solo uso) il server: qui rifaccio solo il cambio d'arma.
+// Chairs, bottles and the like are put in hand (and taken away, after a single use) by the server: here I only redo the weapon switch.
 simulated function SyncDeco(XIIIPlayerController PC)
 {
     local Inventory I;
@@ -430,7 +430,7 @@ simulated function SyncDeco(XIIIPlayerController PC)
     if (Deco != None && !Deco.bDeleteMe)
     {
         if (Deco.IsInState('ClientFiring') || Deco.IsInState('ClientAltFiring'))
-            Deco.Disable('AnimEnd');            // il colpo e' l'ultimo: resta cosi' finche' il server non la toglie
+            Deco.Disable('AnimEnd');            // this is the last blow: it stays like this until the server removes it
         return;
     }
     if (bDeco)
@@ -438,7 +438,7 @@ simulated function SyncDeco(XIIIPlayerController PC)
         bDeco = False;
         Deco = None;
         if (P.Weapon != None && !P.Weapon.bDeleteMe)
-            return;                             // ha gia' cambiato arma da se'
+            return;                             // has already switched weapon themselves
         P.PendingWeapon = None;
         if (WasGun != None && !WasGun.bDeleteMe)
         {
@@ -467,7 +467,7 @@ simulated function SyncDeco(XIIIPlayerController PC)
     P.Weapon = Deco;
     Deco.Instigator = P;
     Deco.BringUp();
-    Log("COOP: in mano" @ Deco @ "invece di" @ WasGun);
+    Log("COOP: in hand" @ Deco @ "instead of" @ WasGun);
 }
 
 function ServerWatched()
@@ -487,7 +487,7 @@ simulated function VideoEnded()
     ServerWatched();
 }
 
-// Video tra le missioni, insieme a chi ospita. Vuoto = saltato.
+// Video between missions, together with the host. Empty = skipped.
 simulated function ClientVideo(string File)
 {
     if (Level.NetMode != NM_Client || PlayerController(Owner) == None)
@@ -507,8 +507,8 @@ simulated function ClientVideo(string File)
     Log("COOP: video" @ File @ class'VideoPlayer'.static.GetStatus());
 }
 
-// Uscendo da un livello il motore libera gli oggetti prima dell'indice delle collisioni: se l'indice ne tiene uno gia'
-// distrutto legge memoria liberata, e ogni tanto il gioco dell'amico va in crash. CollidingActors legge quell'indice.
+// When leaving a level the engine frees the objects before the collision index: if the index still holds a destroyed
+// one it reads freed memory, and now and then the guest's game crashes. CollidingActors reads that index.
 simulated function Unhash()
 {
     local Actor A;
@@ -520,16 +520,16 @@ simulated function Unhash()
         if (!A.bDeleteMe && A.bCollideActors)
             continue;
         Dead++;
-        Log("COOP: appeso" @ A @ A.bDeleteMe @ A.bCollideActors);
+        Log("COOP: left hanging" @ A @ A.bDeleteMe @ A.bCollideActors);
         A.SetCollision(True, False, False);
         A.SetCollision(False, False, False);
     }
-    Log("COOP: indice" @ n @ "appesi" @ Dead);
+    Log("COOP: index" @ n @ "left hanging" @ Dead);
 }
 
-// Il gioco esegue ClientTravel sul PC sbagliato (quello di chi ospita) e va in crash: glielo chiedo da qui.
-// L'amico aspetta il nuovo livello in una mappa vuota sul suo PC, vedi CoopWait. Con ?listen perche' senza rete
-// il motore si ferma se la finestra non e' in primo piano.
+// The game runs ClientTravel on the wrong PC (the host's) and crashes: I ask for it from here.
+// The guest waits for the new level in an empty map on their own PC, see CoopWait. With ?listen because without networking
+// the engine stops when the window is not in the foreground.
 simulated function ClientGo()
 {
     local PlayerController PC;
@@ -543,8 +543,8 @@ simulated function ClientGo()
     PC.ClientTravel("Empty.unr?listen?Game=Coop.CoopWait?Host=" $ Level.GetAddressURL() $ "?Name=" $ PC.PlayerReplicationInfo.PlayerName, TRAVEL_Absolute, False);
 }
 
-// A: cio' che l'amico ha davanti sul suo PC. None = l'interruttore che vede solo il server.
-// ponytail: nessun controllo di distanza, si gioca fra amici; aggiungerlo se la partita diventa pubblica.
+// A: what the guest has in front of them on their PC. None = the switch only the server sees.
+// ponytail: no distance check, this is played between friends; add one if games ever become public.
 function ServerUse(Actor A, bool bBreak)
 {
     local XIIIPlayerController PC;
@@ -555,18 +555,18 @@ function ServerUse(Actor A, bool bBreak)
         return;
     if (A == None)
         A = CoopGameInfo(Level.Game).UseTarget(PC);
-    Log("COOP: usa" @ A);
+    Log("COOP: uses" @ A);
     if (A == None)
         CoopGameInfo(Level.Game).Drop(Self);
     else if (XIIIPawn(A) != None)
         CoopGameInfo(Level.Game).Take(Self, XIIIPawn(A));
     else if (bBreak)
         A.TakeDamage(50, PC.Pawn, A.Location, vect(0,0,0), class'DamageType');
-    else if (Pickup(A) != None)                 // sedie, bottiglie e simili
+    else if (Pickup(A) != None)                 // chairs, bottles and the like
     {
         if (DecoWeapon(PC.Pawn.Weapon) != None)
-            return;                             // una alla volta
-        // Il gioco le da' solo a chi le sta mirando, e lo chiede all'interfaccia, che qui l'amico non ha.
+            return;                             // one at a time
+        // The game gives them only to whoever is aiming at them, and asks the interface, which the guest does not have here.
         PC.MyInteraction = new(None) class'XIIIPlayerInteraction';
         PC.MyInteraction.TargetActor = A;
         PC.bWeaponMode = True;
@@ -599,7 +599,7 @@ function ServerUse(Actor A, bool bBreak)
     }
 }
 
-// Ostaggio o corpo preso: braccio, animazioni e limiti sono quelli del gioco, rifatti sul PC dell'amico.
+// Hostage or body picked up: arm, animations and limits are the game's own, redone on the guest's PC.
 simulated function SyncHand(XIIIPawn Me)
 {
     local bool bHold;
@@ -608,7 +608,7 @@ simulated function SyncHand(XIIIPawn Me)
         return;
     bHold = Held != None && !Held.bDrop;
     if (bHold && Me.LHand.bActive)
-        SetHidden(Me.LHand, False);             // il server lo rimanda nascosto
+        SetHidden(Me.LHand, False);             // the server sends it back hidden
     if (Me.LHand.bActive == bHold || Me.LHand.IsInState('UnGrabbing') || (bHold && Held.Body() == None))
         return;
     if (!bHold)
@@ -621,7 +621,7 @@ simulated function SyncHand(XIIIPawn Me)
         Me.LHand.GrabPawn(Held.Source);
         Me.CheckMaluses();
     }
-    Log("COOP: in braccio" @ Held @ Me.LHand.pOnShoulder @ Me.LHand.GetStateName());
+    Log("COOP: carrying" @ Held @ Me.LHand.pOnShoulder @ Me.LHand.GetStateName());
 }
 
 simulated function ClientHookPoint(int i, vector Loc, float Length, HookNavPoint Top, bool bOn)
@@ -638,7 +638,7 @@ simulated function ClientHookPoint(int i, vector Loc, float Length, HookNavPoint
     Hooks[i].bInteractive = bOn;
 }
 
-// Oggetti e mano sinistra dell'amico: sul suo PC il motore li tiene spenti (sono copie di quelli del server).
+// The guest's objects and left hand: on their PC the engine keeps them off (they are copies of the server's).
 simulated function OwnThings(XIIIPawn Me)
 {
     local Inventory I;
@@ -664,8 +664,8 @@ simulated function DrawRope()
         Rope.Stretch(Buddy.GetBoneCoords('X R Hand').Origin, BuddyRope);
 }
 
-// Pose del compagno che il gioco non mostrerebbe: a terra come un morto, chino su di me mentre mi rialza,
-// aggrappato al rampino, alla teleferica o a una porta.
+// Poses of the buddy that the game would not show: on the ground like a dead body, bent over me while reviving me,
+// hanging from the grappling hook, the zip line or a door.
 simulated function PoseBuddy()
 {
     local name N;
@@ -677,7 +677,7 @@ simulated function PoseBuddy()
         N = 'DeathDos';
         if (HangPose != N)
             FallRot = Buddy.Rotation;
-        Buddy.SetRotation(FallRot);             // chi e' a terra puo' guardarsi attorno: il corpo no
+        Buddy.SetRotation(FallRot);             // a downed player can look around: the body cannot
     }
     else if (SelfDown > 0 && Help > 0 && Help < 255)
         N = 'SearchGround';
@@ -715,14 +715,14 @@ function int LootIndex(string Id)
 simulated function ClientHudMessage(class<LocalMessage> M, int Kind, Pawn Speaker, string Text)
 {
     if (Kind == 0 && Speaker == None && M != None && M.Name == 'XIIIDialogMessage')
-        Kind = 1;                 // chi parla non e' in vista: testo senza nuvoletta, come le voci fuori campo
+        Kind = 1;                 // the speaker is out of view: text without a balloon, like off-screen voices
     if (PlayerController(Owner) != None && PlayerController(Owner).myHUD != None)
         PlayerController(Owner).myHUD.LocalizedMessage(M, Kind, PlayerController(Owner).PlayerReplicationInfo,, Speaker, Text);
     if (M != None && M.Name == 'XIIIDialogMessage' && PlayerController(Owner) != None && XIIIBaseHud(PlayerController(Owner).myHUD) != None)
         Line = XIIIBaseHud(PlayerController(Owner).myHUD).HudDlg;
 }
 
-// Una vignetta di chi ospita, ripresa qui: stessa inquadratura, stesso posto. Size.Z: disturbo dell'immagine, Pos.Z: zoom.
+// One of the host's comic panels, filmed here: same framing, same place. Size.Z: image noise, Pos.Z: zoom.
 simulated function ClientWindow(vector CamAt, Actor Tar, vector TarAt, vector Pos, vector Size, float Secs, float Moving,
     color Border, color Filter, Material FilterTex, int Look, string Text, Texture Ono, vector OnoPos, vector OnoSize)
 {
@@ -767,7 +767,7 @@ simulated function ClientWindow(vector CamAt, Actor Tar, vector TarAt, vector Po
     W.OnoPosY = OnoPos.Y;
     W.OnoSize = OnoSize.X;
     W.OnoSizeY = OnoSize.Y;
-    Log("COOP: vignetta" @ Tar @ Pos @ Size @ Secs);
+    Log("COOP: comic panel" @ Tar @ Pos @ Size @ Secs);
     W.Timer();
 }
 
@@ -786,13 +786,13 @@ simulated function ClientEraseWindows()
 
     if (Level.NetMode == NM_Client)
         foreach DynamicActors(class'CWndBase', W)
-            W.Destroy();            // o continua a riprendere sopra le vignette dopo
+            W.Destroy();            // or it keeps filming over the panels that follow
     if (Level.NetMode == NM_Client && PlayerController(Owner) != None && XIIIBaseHud(PlayerController(Owner).myHUD) != None)
         XIIIBaseHud(PlayerController(Owner).myHUD).EraseCartoonWindows();
 }
 
-// I suoni di questo motore non passano in rete: quelli che nascono solo da chi ospita li ripeto qui.
-// Kind: 0 suono, 1 musica, 2 voce. A, B e C dipendono dal tipo.
+// This engine's sounds are not replicated: those that exist only on the host I repeat here.
+// Kind: 0 sound, 1 music, 2 voice. A, B and C depend on the kind.
 simulated function ClientSound(Sound S, byte Kind, Actor At, vector Loc, int A, int B, int C)
 {
     local CoopEar E;
@@ -801,7 +801,7 @@ simulated function ClientSound(Sound S, byte Kind, Actor At, vector Loc, int A, 
         return;
     if (At == None)
     {
-        // sempre lo stesso punto per lo stesso posto, o un suono continuo non si fermerebbe piu'
+        // always the same point for the same place, or a continuous sound would never stop
         foreach DynamicActors(class'CoopEar', E)
             if (VSize(E.Location - Loc) < 2)
                 At = E;
@@ -810,7 +810,7 @@ simulated function ClientSound(Sound S, byte Kind, Actor At, vector Loc, int A, 
         if (At == None)
             At = Self;
     }
-    Log("COOP: suono" @ Kind @ S @ At);
+    Log("COOP: sound" @ Kind @ S @ At);
     switch (Kind)
     {
         case 0: At.PlaySound(S, A, B, C); break;
@@ -819,12 +819,12 @@ simulated function ClientSound(Sound S, byte Kind, Actor At, vector Loc, int A, 
     }
 }
 
-// Grida dei nemici. What: 0 colpito, 1 "eccolo", 2 morte, 3 morte silenziosa.
+// Enemy shouts. What: 0 hit, 1 "there he is", 2 death, 3 silent death.
 simulated function ClientCry(Pawn P, byte What, int CodeMesh, int Timbre)
 {
     if (Level.NetMode != NM_Client || P == None)
         return;
-    Log("COOP: grido" @ What @ P);
+    Log("COOP: shout" @ What @ P);
     switch (What)
     {
         case 0: P.PlaySndPNJOno(SndOno(DynamicLoadObject("XIIIsound.Onomatopees.hPNJHurt", class'SndOno')), CodeMesh, Timbre); break;
@@ -834,14 +834,14 @@ simulated function ClientCry(Pawn P, byte What, int CodeMesh, int Timbre)
     }
 }
 
-// Stesse chiamate di Mover: What 0 si apre, 1 aperta, 2 si chiude, 3 chiusa.
+// Same calls as Mover: What 0 opening, 1 open, 2 closing, 3 closed.
 simulated function ClientMover(Mover M, byte What)
 {
     local Sound S;
 
     if (Level.NetMode != NM_Client || M == None)
         return;
-    Log("COOP: porta" @ What @ M);
+    Log("COOP: door" @ What @ M);
     switch (What)
     {
         case 0: M.PlaySound(M.OpeningSound); S = M.OpeningMusic; break;
@@ -864,15 +864,15 @@ simulated function ClientMover(Mover M, byte What)
     }
 }
 
-// La voce di una battuta, subito dopo il suo testo, che resta a schermo quanto dura la voce.
-// Ripetuto finche' il gioco di chi ospita va avanti: qui la fine della pausa puo' perdersi.
+// The voice of a line, right after its text, which stays on screen as long as the voice lasts.
+// Repeated while the host's game is running: the end of the pause can get lost here.
 simulated function ClientRun()
 {
     if (Level.NetMode == NM_Client)
         Level.Pauser = None;
 }
 
-// La battuta di chi ospita e' finita prima del tempo: via scritta e voce anche qui.
+// The host's line ended early: remove text and voice here too.
 simulated function ClientHush()
 {
     local XIIIBaseHud H;
@@ -889,7 +889,7 @@ simulated function ClientHush()
     }
 }
 
-// Chi parla muove la bocca, come fa DialogueManager per chi ospita.
+// The speaker moves their mouth, as DialogueManager does for the host.
 simulated function MoveMouth()
 {
     local rotator R;
@@ -914,8 +914,8 @@ simulated function ClientVoice(string Snd, Actor Who)
     if (Level.NetMode != NM_Client || PlayerController(Owner) == None)
         return;
     D = GetWaveDuration(Snd);
-    StopVoice();                // una voce via radio che parte sopra un'altra lascia la prima orfana: crash al cambio di livello (LoadSounds)
-    Log("COOP: voce" @ Snd @ D @ Who @ PlayStrVoice(Snd, Who));
+    StopVoice();                // a radio voice starting over another leaves the first one orphaned: crash at level change (LoadSounds)
+    Log("COOP: voice" @ Snd @ D @ Who @ PlayStrVoice(Snd, Who));
     MouthUntil = 0;
     MoveMouth();
     Mouth = Pawn(Who);
@@ -928,7 +928,7 @@ simulated function ClientVoice(string Snd, Actor Who)
     }
 }
 
-// Musica: il gioco la sceglie da quanti nemici sono in attesa, in allarme, all'attacco.
+// Music: the game picks it from how many enemies are waiting, alarmed, attacking.
 simulated function SyncMood()
 {
     if (Level.MusicVars.Length < 3)
@@ -941,7 +941,7 @@ simulated function SyncMood()
     while (WasMood[0] > Mood[0]) { WasMood[0]--; Level.DecAttente(); }
 }
 
-// Come AudioTrigger, che scatta solo da chi ospita.
+// Like AudioTrigger, which fires only on the host.
 simulated function SyncZones(Pawn P)
 {
     local AudioTrigger T;
@@ -982,7 +982,7 @@ simulated function SyncZones(Pawn P)
     }
 }
 
-// Dopo aver cambiato bHidden questo motore vuole RefreshDisplaying, altrimenti si vede ancora.
+// After changing bHidden this engine needs RefreshDisplaying, otherwise the object is still visible.
 simulated function SetHidden(Actor A, bool bHide)
 {
     if (A.bHidden == bHide)
@@ -991,8 +991,8 @@ simulated function SetHidden(Actor A, bool bHide)
     A.RefreshDisplaying();
 }
 
-// Corpo e arma in mano, che e' un attore a parte. Slot 0 = il proprio, 1 = il compagno.
-// Va richiamata di continuo: l'arma in mano puo' cambiare, e il server puo' rimandare bHidden.
+// Body and held weapon, which is a separate actor. Slot 0 = your own, 1 = the buddy's.
+// Has to be called all the time: the held weapon can change, and the server can send bHidden again.
 simulated function HideBody(int Slot, Pawn P, bool bHide)
 {
     local InventoryAttachment A;
@@ -1010,8 +1010,8 @@ simulated function HideBody(int Slot, Pawn P, bool bHide)
         SetHidden(A, bHide || A.Default.bHidden);
 }
 
-// Lo sguardo di Eyes sta dentro il corpo di Body: disegnarlo mostrerebbe l'interno del modello.
-// Due giocatori che si toccano restano visibili (distano almeno due raggi).
+// The view of Eyes is inside the body of Body: drawing it would show the inside of the model.
+// Two players touching each other stay visible (they are at least two radii apart).
 simulated function bool Inside(Pawn Eyes, Pawn Body)
 {
     local vector D;
@@ -1022,7 +1022,7 @@ simulated function bool Inside(Pawn Eyes, Pawn Body)
     return Abs(D.Z) < Body.CollisionHeight + 20 && VSize(D * vect(1,1,0)) < Body.CollisionRadius + 15;
 }
 
-// Come fa Cine2 per chi ospita: testa verso chi guarda, se non e' alle spalle.
+// As Cine2 does for the host: head towards whoever they look at, unless that is behind them.
 simulated function TurnHeads(float DeltaTime)
 {
     local int i;
@@ -1053,7 +1053,7 @@ simulated function TurnHeads(float DeltaTime)
     }
 }
 
-// Sul computer dell'amico questo attore fa da telecamera durante i filmati.
+// On the guest's computer this actor acts as the camera during cutscenes.
 simulated event Tick(float DeltaTime)
 {
     local PlayerController PC;
@@ -1065,7 +1065,7 @@ simulated event Tick(float DeltaTime)
     {
         PoseBuddy();
         DrawRope();
-        A = DeltaTime * 2.5;                    // chi cade finisce con lo sguardo a terra, come da morto
+        A = DeltaTime * 2.5;                    // whoever falls ends up looking at the ground, like when dead
         if (SelfDown == 0)
             A = -A;
         CoopController(PC).DownView = FClamp(CoopController(PC).DownView + A, 0, 1);
@@ -1108,7 +1108,7 @@ simulated event Tick(float DeltaTime)
         R.Yaw = CamYaw;
         R.Roll = CamRoll;
         A = FMin(1, DeltaTime * 12);
-        if (!bWasCine || VSize(CamLoc - Location) > 300)    // stacco di camera
+        if (!bWasCine || VSize(CamLoc - Location) > 300)    // camera cut
             A = 1;
         SetLocation(Location + (CamLoc - Location) * A);
         SetRotation(Rotation + Normalize(R - Rotation) * A);
@@ -1116,7 +1116,7 @@ simulated event Tick(float DeltaTime)
         PC.FOVAngle = CamFOV;
         Level.bCineFrame = True;
         HideBody(0, PC.Pawn, True);
-        // filmato in soggettiva: la camera sta nella testa di XIII
+        // first-person cutscene: the camera is inside XIII's head
         HideBody(1, Buddy, Buddy != None && VSize(CamLoc - Buddy.Location) < 130);
         if (PC.ViewTarget != Self)
             PC.SetViewTarget(Self);

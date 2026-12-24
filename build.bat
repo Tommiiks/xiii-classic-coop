@@ -1,9 +1,9 @@
 @echo off
-rem Ricompila Coop.u dopo una modifica ai .uc. Stessa tecnica di Sosia\compila.bat: cartella temporanea
-rem isolata, stub al posto dei pacchetti senza sorgenti, nomi rimessi a posto alla fine.
-rem Scrive solo Coop\Coop.u: nessun file del gioco viene toccato.
+rem Rebuilds Coop.u after a change to the .uc files: isolated temporary folder, stubs in place of
+rem the packages without sources, real package names put back at the end.
+rem Writes only Coop.u in this folder: no game file is touched.
 setlocal
-set G=C:\Program Files (x86)\Steam\steamapps\common\XIII - Classic
+for %%I in ("%~dp0..") do set G=%%~fI& if not exist "%%~fI\system\UCC.exe" set G=C:\Program Files (x86)\Steam\steamapps\common\XIII - Classic
 set B=%TEMP%\coop_build
 rmdir /s /q "%B%" 2>nul
 mkdir "%B%\System" "%B%\Coop\Classes" "%B%\XIIJ\Classes" "%B%\XIDStub\Classes" "%B%\XIDCinJ\Classes" "%B%\IpDrv\Classes" "%B%\GUI\Classes" "%B%\XIDInterf\Classes"
@@ -20,8 +20,8 @@ copy /y "%~dp0Stub\build.ini" "%B%\System\" >nul
 cd /d "%B%\System"
 "%B%\System\UCC.exe" Editor.MakeCommandlet ini=build.ini
 if not exist Coop.u (
-    echo ERRORE di compilazione: vedi %B%\System\UCC.log
+    echo COMPILE ERROR: see %B%\System\UCC.log
     exit /b 1
 )
 powershell -NoProfile -Command "$e=[Text.Encoding]::GetEncoding(28591); [IO.File]::WriteAllBytes('%~dp0Coop.u', $e.GetBytes($e.GetString([IO.File]::ReadAllBytes('%B%\System\Coop.u')).Replace('XIIJ','XIII').Replace('XIDStub','XIDPawn').Replace('XIDCinJ','XIDCine')))"
-echo OK: Coop.u aggiornato.
+echo OK: Coop.u updated.

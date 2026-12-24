@@ -1,6 +1,6 @@
 //=============================================================================
-// CoopJohansson: come l'originale, ma se il bersaglio non si vede e non si raggiunge da nessun punto della stanza aspetta.
-// L'originale riprova nello stesso istante, senza fine, e il gioco si chiude: in due basta che uno resti fuori dalla porta.
+// CoopJohansson: same as the original, but if the target cannot be seen or reached from any point of the room he waits.
+// The original tries again in the same instant, endlessly, and the game closes: with two players it is enough for one to stay outside the door.
 //=============================================================================
 class CoopJohansson extends JohanssonController;
 

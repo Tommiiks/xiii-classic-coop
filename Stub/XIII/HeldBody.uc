@@ -1,2 +1,2 @@
-// STUB di XIII.HeldBody (solo il nome).
+// STUB of XIII.HeldBody (name only).
 class HeldBody extends InventoryAttachment;

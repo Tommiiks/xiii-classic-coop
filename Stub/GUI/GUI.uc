@@ -1,2 +1,2 @@
-// STUB di GUI.GUI: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of GUI.GUI: only what Coop uses. In the game the real package is loaded.
 class GUI extends Object;

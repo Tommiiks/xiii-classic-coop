@@ -1,6 +1,6 @@
 //=============================================================================
-// CoopKeys: H = teletrasporto dal compagno, senza toccare i comandi salvati nel profilo. Se H e' gia' assegnato, resta com'e'.
-// Dice anche per quanto si tiene premuto il tasto Usa, qualunque sia: serve a rialzare il compagno.
+// CoopKeys: H = teleport to your buddy, without touching the controls saved in the profile. If H is already taken, it stays as it is.
+// It also tells how long the Use key, whichever it is, is held: needed to revive your buddy.
 //=============================================================================
 class CoopKeys extends Interaction;
 
@@ -19,7 +19,7 @@ function bool KeyEvent(out EInputKey Key, out EInputAction Action, float Delta)
             G.Start();
         return True;
     }
-    if (CoopHud(PC.myHUD).Watching())           // durante un video niente comandi: Invio o Esc di chi ospita lo salta a tutti e due
+    if (CoopHud(PC.myHUD).Watching())           // no controls during a video: Enter or Esc on the host's side skips it for both
     {
         if (Action == IST_Press && (Key == IK_Enter || Key == IK_Escape) && G != None)
             G.SkipVideo();

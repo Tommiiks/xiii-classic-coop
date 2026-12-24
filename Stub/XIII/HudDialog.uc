@@ -1,5 +1,5 @@
-// STUB di XIII.HudDialog: il riquadro del testo parlato.
-// La struttura e' SUA: Engine.HUD ne ha una omonima ma diversa, usarla rovina la memoria.
+// STUB of XIII.HudDialog: the box with the spoken text.
+// The struct is ITS OWN: Engine.HUD has one with the same name but different, and using that corrupts memory.
 class HudDialog extends HUD;
 
 struct HUDLocalizedMessage

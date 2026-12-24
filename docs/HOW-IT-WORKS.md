@@ -8,7 +8,7 @@ XIII's campaign was written for one player on one PC. The engine has networking 
 |---|---|
 | `CoopGameInfo` | The campaign rules for two: joining, damage, going down, checkpoints, loot, and what the guest has to be told |
 | `CoopLink` | One per player. Carries messages to that player's PC and applies them there |
-| `CoopController` | Player controller with the grappling hook, cable car and other actions that only existed in single player |
+| `CoopController` | Player controller with the grappling hook, zip lines and other actions that only existed in single player |
 | `CoopHud` | Original HUD plus name, arrow, revive timer and boss bar |
 | `CoopWait` | The empty map where the guest waits while the host loads a level |
 | `CoopBirths` | Sees every object as it is created, so effects can be repeated on the guest's PC |

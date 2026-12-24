@@ -1,4 +1,4 @@
-// STUB di XIII.TriggerSound.
+// STUB of XIII.TriggerSound.
 class TriggerSound extends Triggers;
 
 var Sound hTriggeredSound, hTriggeredMusic;

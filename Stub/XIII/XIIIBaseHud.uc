@@ -1,4 +1,4 @@
-// STUB di XIII.XIIIBaseHud. Le due funzioni esistono davvero li': Super deve passarci.
+// STUB of XIII.XIIIBaseHud. Both functions really exist there: Super has to pass through them.
 class XIIIBaseHud extends HUD;
 
 var bool HudCartoonSFX;

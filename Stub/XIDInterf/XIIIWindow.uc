@@ -1,4 +1,4 @@
-// STUB di XIDInterf.XIIIWindow: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of XIDInterf.XIIIWindow: only what Coop uses. In the game the real package is loaded.
 class XIIIWindow extends GUIPage;
 
 struct XIIILabel

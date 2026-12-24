@@ -1,2 +1,2 @@
-// STUB di GUI.GUILabel: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of GUI.GUILabel: only what Coop uses. In the game the real package is loaded.
 class GUILabel extends GUIComponent;

@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopRope: la corda del rampino del compagno. Quella del gioco la vede solo chi la usa.
+// CoopRope: the rope of the buddy's grappling hook. The game's own is seen only by whoever uses it.
 //=============================================================================
 class CoopRope extends Effects;
 
@@ -8,7 +8,7 @@ simulated function Stretch(vector A, vector B)
     local vector S;
 
     S = class'HookLink'.Default.DrawScale3D;
-    S.X *= VSize(B - A) / 100;          // un pezzo di corda del gioco e' lungo 100
+    S.X *= VSize(B - A) / 100;          // one piece of the game's rope is 100 long
     SetLocation((A + B) * 0.5);
     SetRotation(rotator(B - A));
     SetDrawScale3D(S);

@@ -1,4 +1,4 @@
-// STUB di XIII.CWndBase: riprende una scena e la mostra in una vignetta.
+// STUB of XIII.CWndBase: films a scene and shows it in a comic panel.
 class CWndBase extends Effects;
 
 var XIIIBaseHud MyHudForFX;

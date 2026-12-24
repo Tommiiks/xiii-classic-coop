@@ -1,14 +1,14 @@
 //=============================================================================
-// CoopController: rampino, teleferica e arrampicata sulle porte nel gioco esistono solo in singolo.
-// Per l'amico la mossa si svolge per intero sul suo PC, e chi ospita mette il personaggio dove dice lui.
+// CoopController: in the game, the grappling hook, zip lines and climbing over doors exist only in single player.
+// For the guest the whole move happens on their own PC, and the host puts the character where the guest says.
 //=============================================================================
 class CoopController extends XIIIPlayerController;
 
-var bool bSolo;                     // amico: mossa in corso
+var bool bSolo;                     // guest: move in progress
 var float NextSend;
-var bool bFollow;                   // chi ospita: sto seguendo la mossa dell'amico
-var float DownView;                 // 0 in piedi, 1 a terra
-var vector Rope;                    // dove e' agganciato il rampino; zero = da nessuna parte
+var bool bFollow;                   // host: I am following the guest's move
+var float DownView;                 // 0 standing, 1 down
+var vector Rope;                    // where the hook is attached; zero = nowhere
 
 replication
 {
@@ -44,7 +44,7 @@ function ReplicateMove(float DeltaTime, vector NewAccel, EDoubleClickDir DoubleC
         if (!bSolo && bHooked)
             ServerHooked(RopeEnd());
         bSolo = True;
-        Role = ROLE_Authority;      // cio' che ProcessMove manderebbe al server va fatto qui
+        Role = ROLE_Authority;      // what ProcessMove would send to the server has to be done here
         ProcessMove(DeltaTime, NewAccel, DoubleClickMove, DeltaRot);
         Role = ROLE_AutonomousProxy;
         Pawn.AutonomousPhysics(DeltaTime);
@@ -59,14 +59,14 @@ function ReplicateMove(float DeltaTime, vector NewAccel, EDoubleClickDir DoubleC
     if (bSolo)
     {
         bSolo = False;
-        CurrentTimeStamp = Level.TimeSeconds;       // le correzioni partite prima non valgono piu'
+        CurrentTimeStamp = Level.TimeSeconds;       // corrections sent earlier are no longer valid
         if (Pawn != None)
             ServerFollowEnd(Level.TimeSeconds, Pawn.Location, Pawn.Velocity, View);
     }
     Super.ReplicateMove(DeltaTime, NewAccel, DoubleClickMove, DeltaRot);
 }
 
-// Correzione di posizione dal server: durante la mossa comanda l'amico.
+// Position correction from the server: during the move the guest is in charge.
 function LongClientAdjustPosition(float TimeStamp, name NewState, EPhysics NewPhysics, float NewLocX, float NewLocY, float NewLocZ,
     float NewVelX, float NewVelY, float NewVelZ, Actor NewBase, float NewFloorX, float NewFloorY, float NewFloorZ)
 {
@@ -81,13 +81,13 @@ function ServerFollow(float T, vector L, vector V, int View, vector At)
 
     if (Pawn == None || T <= CurrentTimeStamp || IsInState('NoMove') || IsInState('NoControl'))
         return;
-    CurrentTimeStamp = T;           // o la prossima mossa normale varrebbe tutto il tempo passato
+    CurrentTimeStamp = T;           // or the next normal move would count for all the time elapsed
     ServerTimeStamp = Level.TimeSeconds;
     if (!bFollow)
     {
         bFollow = True;
-        Pawn.SetCollision(True, False, False);      // torna solido con Unmerge
-        Log("COOP: seguo la mossa di" @ Pawn);
+        Pawn.SetCollision(True, False, False);      // becomes solid again with Unmerge
+        Log("COOP: following the move of" @ Pawn);
     }
     Rope = At;
     R.Yaw = View & 65535;
@@ -101,13 +101,13 @@ function ServerFollow(float T, vector L, vector V, int View, vector At)
 
 function ServerFollowEnd(float T, vector L, vector V, int View)
 {
-    ServerFollow(T, L + vect(0,0,1), V, View, vect(0,0,0));     // le posizioni arrivano arrotondate: mai coi piedi nel suolo
+    ServerFollow(T, L + vect(0,0,1), V, View, vect(0,0,0));     // positions arrive rounded: never with the feet inside the ground
     bFollow = False;
     if (Pawn != None)
-        Log("COOP: fine mossa di" @ Pawn @ Pawn.Location);
+        Log("COOP: end of the move of" @ Pawn @ Pawn.Location);
 }
 
-// L'evento legato al punto d'aggancio esiste solo da chi ospita.
+// The event tied to the hook point exists only on the host.
 function ServerHooked(vector At)
 {
     local HookPoint H;
@@ -128,7 +128,7 @@ function GoTyroling(Actor StartPoint, Actor EndPoint, float TyrolSpeed)
         ClientTyrol(StartPoint.Location - vect(0,0,1) * Pawn.CollisionHeight, EndPoint.Location - vect(0,0,1) * Pawn.CollisionHeight, TyrolSpeed);
 }
 
-// Come GoTyroling.
+// Same as GoTyroling.
 simulated function ClientTyrol(vector S, vector E, float Speed)
 {
     if (Pawn == None)
@@ -147,7 +147,7 @@ simulated function ClientTyrol(vector S, vector E, float Speed)
     GotoState('Tyroling');
 }
 
-//------------------------------------------------------------------ a terra
+//------------------------------------------------------------------ down
 
 event PlayerCalcView(out Actor ViewActor, out vector CameraLocation, out rotator CameraRotation)
 {
@@ -160,13 +160,13 @@ event PlayerCalcView(out Actor ViewActor, out vector CameraLocation, out rotator
 
 event RenderOverlays(Canvas C)
 {
-    if (DownView <= 0)                  // a terra niente arma in mano
+    if (DownView <= 0)                  // no weapon in hand while down
         Super.RenderOverlays(C);
 }
 
-//------------------------------------------------------------------ oggetti in mano
+//------------------------------------------------------------------ held objects
 
-// Usa qui, e non sul server, l'oggetto che l'amico ha in mano. Il medikit invece lo consuma chi ospita.
+// Uses the object the guest is holding here, not on the server. The medkit is instead consumed by the host.
 simulated function UseItem()
 {
     local CoopLink L;
@@ -185,7 +185,7 @@ simulated function UseItem()
     Role = ROLE_AutonomousProxy;
 }
 
-// Usa e medikit: l'amico li chiede a chi ospita. Accanto al compagno a terra Usa serve solo a rialzarlo, vedi CoopKeys.
+// Use and medkit: the guest asks the host for them. Next to a downed buddy, Use only revives them, see CoopKeys.
 exec function Grab()
 {
     if (CoopHud(myHUD) != None && CoopHud(myHUD).Rescuing())
@@ -237,9 +237,9 @@ exec function AltFire(optional float F)
     Role = ROLE_AutonomousProxy;
 }
 
-//------------------------------------------------------------------ video tra le missioni
+//------------------------------------------------------------------ videos between missions
 
-// Da solo come l'originale; in due decide CoopGameInfo quando cambiare livello.
+// Alone, same as the original; with two players CoopGameInfo decides when to change level.
 state PlayingVideo
 {
     function BeginState()

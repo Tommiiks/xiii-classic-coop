@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopCine: il regista dei personaggi, uguale all'originale, che gira all'amico suoni e musiche dei filmati.
+// CoopCine: the characters' director, same as the original, which passes cutscene sounds and music on to the guest.
 //=============================================================================
 class CoopCine extends CineController2;
 

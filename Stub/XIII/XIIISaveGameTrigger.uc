@@ -1,4 +1,4 @@
-// STUB di XIII.XIIISaveGameTrigger.
+// STUB of XIII.XIIISaveGameTrigger.
 class XIIISaveGameTrigger extends Triggers;
 
 var XIIIPlayerPawn P;

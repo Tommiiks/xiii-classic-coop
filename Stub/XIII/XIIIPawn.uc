@@ -1,4 +1,4 @@
-// STUB di XIII.XIIIPawn.
+// STUB of XIII.XIIIPawn.
 class XIIIPawn extends Pawn;
 
 var XIIILeftHand LHand;

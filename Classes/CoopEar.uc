@@ -1,6 +1,6 @@
 //=============================================================================
-// CoopEar: sul PC di chi ospita sta accanto a un TriggerSound (stesso Tag, scatta insieme a lui) e gira
-// quel suono all'amico. Sul PC dell'amico e' il punto da cui il suono esce.
+// CoopEar: on the host's PC it sits next to a TriggerSound (same Tag, fires together with it) and passes
+// that sound on to the guest. On the guest's PC it is the point the sound comes from.
 //=============================================================================
 class CoopEar extends Info;
 

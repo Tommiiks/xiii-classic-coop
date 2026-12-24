@@ -1,4 +1,4 @@
-// STUB di XIDPawn.BaseSoldier (nel gioco vero estende XIII.XIIIPawn): voce e lingua del personaggio.
+// STUB of XIDPawn.BaseSoldier (in the real game it extends XIII.XIIIPawn): the character's voice and language.
 class BaseSoldier extends Pawn;
 
 var int CodeMesh;

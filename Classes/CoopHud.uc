@@ -1,15 +1,15 @@
 //=============================================================================
-// CoopHud: HUD originale + nome del compagno, freccia quando e' fuori vista, stato "a terra".
+// CoopHud: the original HUD + the buddy's name, an arrow when out of view, the "down" state.
 //=============================================================================
 class CoopHud extends XIIIBaseHud;
 
-const UU_PER_METRO = 83;            // un personaggio e' alto 150 unita', circa 1,80 m
+const UU_PER_METRE = 83;            // a character is 150 units tall, about 1.80 m
 
 var CoopLink Link;
-var float PageTime, PageMoved;                // quando chi ospita si e' mosso, con la pagina iniziale aperta
-var string UseText[6];              // indice: CoopLink.UseKind
+var float PageTime, PageMoved;                // when the host moved, with the opening page on screen
+var string UseText[6];              // index: CoopLink.UseKind
 var bool bSetup;
-var bool bUse, bSentUse;            // tasto Usa premuto; quello che sa chi ospita
+var bool bUse, bSentUse;            // Use key held; what the host knows
 
 simulated function bool HasLink()
 {
@@ -25,7 +25,7 @@ simulated function bool HasLink()
     return Link != None;
 }
 
-// Un video tra le missioni in corso, o finito e in attesa del livello dopo.
+// A video between missions that is running, or finished and waiting for the next level.
 simulated function bool Watching()
 {
     if (CoopGameInfo(Level.Game) != None)
@@ -33,8 +33,8 @@ simulated function bool Watching()
     return HasLink() && (Link.bVideo || Link.bOver);
 }
 
-// Le tre azioni seguenti nel gioco originale valgono solo sul PC di chi preme il tasto:
-// per l'amico vanno chieste a chi ospita. Le prime due le chiama CoopController.
+// In the original game the next three actions work only on the PC of whoever presses the key:
+// for the guest they have to be requested from the host. The first two are called by CoopController.
 
 function CoopHeal()
 {
@@ -61,7 +61,7 @@ function CoopUse()
         Link.ServerUse(None, False);
 }
 
-// Tasto Usa premuto o lasciato, vedi CoopKeys
+// Use key pressed or released, see CoopKeys
 function CoopHelp(bool bOn)
 {
     bUse = bOn;
@@ -72,14 +72,14 @@ function bool Rescuing()
     return HasLink() && (Link.SelfDown > 0 || (Link.BuddyDown > 0 && Link.Help < 255));
 }
 
-// Tasto H, vedi CoopKeys
+// H key, see CoopKeys
 exec function CoopTeleport()
 {
     if (HasLink())
         Link.ServerTeleport();
 }
 
-// Dialoghi, obiettivi e fine missione esistono solo per chi ospita: li giro all'amico.
+// Dialogue, objectives and mission end exist only for the host: I pass them on to the guest.
 simulated function LocalizedMessage(class<LocalMessage> Message, optional int Switch,
     optional PlayerReplicationInfo RelatedPRI_1, optional PlayerReplicationInfo RelatedPRI_2,
     optional Object OptionalObject, optional string CriticalString)
@@ -89,7 +89,7 @@ simulated function LocalizedMessage(class<LocalMessage> Message, optional int Sw
         CoopGameInfo(Level.Game).Relay(PlayerOwner, Message, Switch, Pawn(OptionalObject), CriticalString);
 }
 
-// Lo stesso per la barra della vita dei boss e per le vignette in alto: chi parla via radio, scene lontane.
+// The same goes for the boss health bar and the comic panels at the top: radio voices, distant scenes.
 function AddBossBar(Pawn P)
 {
     Super.AddBossBar(P);
@@ -112,7 +112,7 @@ function EraseCartoonWindows()
         CoopGameInfo(Level.Game).GuestLink().ClientEraseWindows();
 }
 
-// Sul PC dell'amico la vita del boss non arriva da sola: gliela scrivo, poi la barra la disegna il gioco.
+// Boss health does not reach the guest's PC on its own: I write it there, then the game draws the bar.
 simulated function ShowBoss()
 {
     Boss = Link.Boss;
@@ -129,8 +129,8 @@ simulated function ShowBoss()
     }
 }
 
-// La vita di un boss che non e' un XIIIPawn (l'elicottero) sul PC dell'amico il gioco non la calcola: la barra resta
-// vuota. La riempio io, con le stesse misure.
+// On the guest's PC the game does not work out the health of a boss that is not a XIIIPawn (the helicopter): the bar stays
+// empty. I fill it myself, with the same measurements.
 simulated function BossBarDisplay(Canvas C)
 {
     local int H;
@@ -143,8 +143,8 @@ simulated function BossBarDisplay(Canvas C)
     C.DrawTile(Texture'Engine.WhiteSquareTexture', 180.0 * Boss.Health / Link.BossMax + 1, H - LifeDisplayHeight + 1, 0, 0, 1, 1);
 }
 
-// Il gioco mostra porte e interruttori solo in singolo: per l'amico fingo il singolo mentre li cerca,
-// ma non mentre disegna l'HUD, che altrimenti resterebbe nascosto dall'effetto fumetto d'inizio livello.
+// The game shows doors and switches only in single player: for the guest I fake single player while it looks for them,
+// but not while it draws the HUD, which would otherwise stay hidden by the comic effect at the start of a level.
 simulated event PostRender(Canvas Canvas)
 {
     local XIIIPlayerController PC;
@@ -156,10 +156,10 @@ simulated event PostRender(Canvas Canvas)
     {
         bSetup = True;
         PC.Player.InteractionMaster.AddInteraction("Coop.CoopKeys", PC.Player);
-        if (XIIIConsole(PC.Player.Console) != None)     // F5 e F9 scriverebbero nei salvataggi in singolo: posto occupato
+        if (XIIIConsole(PC.Player.Console) != None)     // F5 and F9 would write to the single-player saves: slot taken
         {
             Q = Spawn(class'XIIIQuickSLManager');
-            Q.SetDrawType(DT_None);                     // di suo si vede come un'icona dell'editor, enorme
+            Q.SetDrawType(DT_None);                     // on its own it shows up as a huge editor icon
             XIIIConsole(PC.Player.Console).qsManager = Q;
         }
     }
@@ -167,16 +167,16 @@ simulated event PostRender(Canvas Canvas)
     {
         Black(Canvas);
         Canvas.Font = Canvas.MedFont;
-        Print(Canvas, "Aspetto il tuo amico...", Canvas.ClipX * 0.5, Canvas.ClipY * 0.42, 255, 255, 255);
-        Print(Canvas, "Il tuo indirizzo in rete:" @ CoopGameInfo(Level.Game).Address(), Canvas.ClipX * 0.5, Canvas.ClipY * 0.5, 255, 255, 255);
-        Print(Canvas, "Invio: comincia senza di lui", Canvas.ClipX * 0.5, Canvas.ClipY * 0.58, 170, 170, 170);
+        Print(Canvas, "Waiting for your friend...", Canvas.ClipX * 0.5, Canvas.ClipY * 0.42, 255, 255, 255);
+        Print(Canvas, "Your network address:" @ CoopGameInfo(Level.Game).Address(), Canvas.ClipX * 0.5, Canvas.ClipY * 0.5, 255, 255, 255);
+        Print(Canvas, "Enter: start without them", Canvas.ClipX * 0.5, Canvas.ClipY * 0.58, 170, 170, 170);
         return;
     }
     if (Watching())
     {
         if (class'VideoPlayer'.static.GetStatus() == 1)
             return;
-        Black(Canvas);                                      // finito: non si vede il livello rimasto dietro
+        Black(Canvas);                                      // finished: hides the level left behind
         if (Level.NetMode != NM_Client)
             Level.bPlayersOnly = False;
         else if (Link.bVideo)
@@ -189,7 +189,7 @@ simulated event PostRender(Canvas Canvas)
         return;
     }
     bAuto = PC.bAutoPickup;
-    PC.bAutoPickup = False;             // raccoglie il server: qui creerebbe oggetti fantasma
+    PC.bAutoPickup = False;             // the server does the picking up: here it would create ghost objects
     Level.bLonePlayer = True;
     Super.PostRender(Canvas);
     Level.bLonePlayer = False;
@@ -197,12 +197,12 @@ simulated event PostRender(Canvas Canvas)
     if (Level.Pauser != None)
     {
         UseMediumFont(Canvas);
-        Print(Canvas, "PAUSA", Canvas.ClipX * 0.5, Canvas.ClipY * 0.4, 255, 255, 255);
+        Print(Canvas, "PAUSED", Canvas.ClipX * 0.5, Canvas.ClipY * 0.4, 255, 255, 255);
     }
 }
 
-// La pagina a vignette d'inizio livello si apre quando chi ospita si muove, con un'animazione che va avanti con dt:
-// in co-op il gioco non lo aggiorna e la pagina resterebbe li' per sempre. Se poi non bastasse, la chiudo io.
+// The comic page at the start of a level opens when the host moves, with an animation that advances with dt:
+// in co-op the game does not update it and the page would stay there forever. If that is not enough, I close it myself.
 function OpenPage()
 {
     dt = FClamp(Level.TimeSeconds - PageTime, 0, 0.1);
@@ -211,7 +211,7 @@ function OpenPage()
         PageMoved = Level.TimeSeconds;
     if (PageMoved == 0 || Level.TimeSeconds - PageMoved < 5)
         return;
-    Log("COOP: chiudo la pagina iniziale");
+    Log("COOP: closing the opening page");
     Level.InitialCartoonEffect = 0;
     HudCartoonSFX = False;
     CoopGameInfo(Level.Game).MapInfo.EndCartoonEffect = True;
@@ -268,7 +268,7 @@ simulated function Box(Canvas C, float X, float Y, float W, float H)
     C.DrawTile(Texture'Engine.WhiteSquareTexture', W, H, 0, 0, 1, 1);
 }
 
-// Uno dei due e' a terra: chi, quanto tempo resta, cosa fare, a che punto e' il soccorso.
+// One of you is down: who, how much time is left, what to do, how far the rescue is.
 simulated function Alarm(Canvas C, string Title, string S)
 {
     local float X, W, H;
@@ -300,22 +300,22 @@ simulated function DrawBuddy(Canvas C)
         Print(C, "E:" @ UseText[Link.UseKind], C.ClipX * 0.5, C.ClipY * 0.58, 255, 255, 255);
     if (Link.SelfDown > 0)
     {
-        T = Link.BuddyName @ "deve raggiungerti e rialzarti";
+        T = Link.BuddyName @ "has to reach you and revive you";
         if (Link.Help > 0 && Link.Help < 255)
-            T = Link.BuddyName @ "ti sta rialzando";
-        Alarm(C, "SEI A TERRA:" @ Link.SelfDown @ "secondi", T);
+            T = Link.BuddyName @ "is reviving you";
+        Alarm(C, "YOU ARE DOWN:" @ Link.SelfDown @ "seconds", T);
     }
     else if (Link.BuddyDown > 0)
     {
-        T = "Segui la scritta AIUTA e vai a rialzare" @ Link.BuddyName;
+        T = "Follow the HELP marker and revive" @ Link.BuddyName;
         if (Link.Help < 255)
-            T = "Tieni premuto E per rialzare" @ Link.BuddyName;
-        Alarm(C, Caps(Link.BuddyName) @ "E' A TERRA:" @ Link.BuddyDown @ "secondi", T);
+            T = "Hold E to revive" @ Link.BuddyName;
+        Alarm(C, Caps(Link.BuddyName) @ "IS DOWN:" @ Link.BuddyDown @ "seconds", T);
     }
     if (Link.BuddyName == "" || Link.BuddyLoc == vect(0,0,0) || (Link.BuddyDown > 0 && Link.Help < 255))
         return;
 
-    // Se il compagno e' anche qui, la sua posizione locale e' piu' fluida di quella mandata dal server.
+    // If the buddy is here too, their local position is smoother than the one sent by the server.
     if (Link.Buddy != None)
         Loc = Link.Buddy.Location;
     else
@@ -324,18 +324,18 @@ simulated function DrawBuddy(Canvas C)
         Loc.Z += 95;
     Eye = PlayerOwner.Pawn.Location + PlayerOwner.Pawn.EyePosition();
     Dir = Loc - Eye;
-    T = Link.BuddyName @ int(VSize(Dir) / UU_PER_METRO) $ "m";
+    T = Link.BuddyName @ int(VSize(Dir) / UU_PER_METRE) $ "m";
     G = 255;
     if (Link.BuddyDown > 0)
     {
-        T = "AIUTA" @ T @ "(" $ Link.BuddyDown $ ")";
-        G = 40 + 160 * Abs(Sin(Level.TimeSeconds * 5));     // lampeggia
+        T = "HELP" @ T @ "(" $ Link.BuddyDown $ ")";
+        G = 40 + 160 * Abs(Sin(Level.TimeSeconds * 5));     // blinks
     }
 
     GetAxes(PlayerOwner.Rotation, X, Y, Z);
     if (Dir dot X > 0)
         S = PlayerOwner.Player.Console.WorldToScreen(Loc);
-    // Piu' in alto o in basso dello schermo: Print lo ferma sul bordo, dalla sua parte.
+    // Beyond the top or bottom of the screen: Print stops it at the edge, on its own side.
     if (Dir dot X > 0 && S.X > 0 && S.X < C.ClipX)
         Print(C, T, S.X, S.Y, 255, G, 60);
     else if (Dir dot Y > 0)
@@ -346,9 +346,9 @@ simulated function DrawBuddy(Canvas C)
 
 defaultproperties
 {
-    UseText(1)="usa"
-    UseText(2)="prendi l'ostaggio"
-    UseText(3)="solleva il corpo"
-    UseText(4)="teleferica"
-    UseText(5)="lascia"
+    UseText(1)="use"
+    UseText(2)="take hostage"
+    UseText(3)="pick up body"
+    UseText(4)="zip line"
+    UseText(5)="drop"
 }

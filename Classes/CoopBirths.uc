@@ -1,11 +1,11 @@
-// Ogni oggetto del livello passa di qui quando nasce. Fumi, scritte, sangue e macchie nascono solo da chi ospita:
-// li segno, e CoopGameInfo.SyncFumes li rifa' sul PC dell'amico.
+// Every object in the level passes through here when it is created. Smoke, writing, blood and stains exist only on the host:
+// I mark them, and CoopGameInfo.SyncFumes recreates them on the guest's PC.
 class CoopBirths extends Mutator;
 
-// Il motore da' agli effetti nati in gioco il primo nome libero, anche quello di una particella della mappa tolta o non ancora
-// arrivata. Da li' l'amico perdeva l'effetto della mappa, e al ricaricamento del livello la particella nuova finiva cancellata
-// insieme all'effetto vecchio: crash. Il contatore non torna indietro: lo porto oltre i nomi delle 34 mappe (1798, 79, 33).
-// True = l'ho fatto adesso.
+// The engine gives effects created in play the first free name, even that of a map particle that was removed or has not
+// arrived yet. The guest then lost the map's effect, and when the level reloaded the new particle was deleted together
+// with the old effect: crash. The counter never goes back, so I push it past the names used by the 34 maps (1798, 79, 33).
+// True = it was done just now.
 static function bool SkipNames()
 {
     local int i;
@@ -22,7 +22,7 @@ static function bool SkipNames()
         if (i < 100)
             O = new class'MeshEmitter';
     }
-    Log("COOP: nomi degli effetti da" @ new class'SpriteEmitter');
+    Log("COOP: effect names start at" @ new class'SpriteEmitter');
     return True;
 }
 
@@ -30,7 +30,7 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
     if (Emitter(Other) != None || Projector(Other) != None || Other.IsA('exclamation') || Other.IsA('interro'))
         CoopGameInfo(Level.Game).Born(Other);
-    // Macchine, valigette, sedie: il motore le mostra all'amico solo se ne vede il centro, e comparivano di colpo.
+    // Cars, briefcases, chairs: the engine shows them to the guest only when their centre is in view, so they popped in.
     else if (Level.bStartup && !Other.bStatic && !Other.bNoDelete && (!Other.bHidden || Other.LightType != LT_None) && Other.RemoteRole != ROLE_None
         && (Other.DrawType == DT_StaticMesh || Other.DrawType == DT_Mesh || Other.LightType != LT_None) && Pawn(Other) == None && Inventory(Other) == None)
         Other.bAlwaysRelevant = True;

@@ -1,4 +1,4 @@
-// STUB di XIII.XIIILeftHand.
+// STUB of XIII.XIIILeftHand.
 class XIIILeftHand extends Inventory;
 
 var XIIIPawn pOnShoulder;

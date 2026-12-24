@@ -1,8 +1,8 @@
 //=============================================================================
-// CoopWait: la sala d'attesa dell'amico tra un livello e l'altro (mappa vuota, sul suo PC).
-// Se passasse direttamente al livello nuovo, il motore noterebbe la chiusura della vecchia connessione
-// e 5 secondi dopo lo butterebbe fuori anche da quella nuova. Da qui invece si ricollega pulito, e
-// riprova finche' chi ospita non ha finito di caricare.
+// CoopWait: the guest's waiting room between one level and the next (an empty map, on their own PC).
+// If they went straight to the new level, the engine would notice the old connection closing
+// and 5 seconds later would drop them from the new one too. From here they reconnect cleanly, and
+// keep trying until the host has finished loading.
 //=============================================================================
 class CoopWait extends GameInfo;
 
@@ -17,7 +17,7 @@ event InitGame(string Options, out string Error)
     bFresh = class'CoopBirths'.static.SkipNames();
     if (bFresh)
         Next = 0.5;
-    Level.bLonePlayer = False;                  // cosi' Esc apre CoopPause
+    Level.bLonePlayer = False;                  // so Esc opens CoopPause
     Host = ParseOption(Options, "Host");
     Who = ParseOption(Options, "Name");
 }
@@ -30,7 +30,7 @@ event Tick(float DeltaTime)
     if (Next > 0)
         return;
     Next = 8;
-    // I nomi saltati il motore li ripulisce al prossimo caricamento, e porterebbe via anche quelli uguali della mappa: ripasso da qui.
+    // The engine cleans up the skipped names at the next load, and would take the map's identical ones with them: pass through here again.
     if (bFresh)
         Host = "Empty.unr?listen?Game=Coop.CoopWait?Host=" $ Host;
     Tries++;

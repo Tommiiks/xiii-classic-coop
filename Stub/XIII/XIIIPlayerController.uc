@@ -1,4 +1,4 @@
-// STUB di XIII.XIIIPlayerController.
+// STUB of XIII.XIIIPlayerController.
 class XIIIPlayerController extends PlayerController;
 
 var bool bWeaponBlock, bPickingUp, bWeaponMode, bWaitForWeaponMode, bHooked;

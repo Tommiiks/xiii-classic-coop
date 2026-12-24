@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopCheck: prende il posto di un checkpoint del gioco, che scriverebbe nei salvataggi in singolo.
+// CoopCheck: takes the place of one of the game's checkpoints, which would write to the single-player saves.
 //=============================================================================
 class CoopCheck extends Triggers;
 

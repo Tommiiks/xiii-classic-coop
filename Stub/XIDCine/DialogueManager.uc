@@ -1,4 +1,4 @@
-// STUB di XIDCine.DialogueManager: solo cio' che serve a sapere quale battuta sta partendo.
+// STUB of XIDCine.DialogueManager: only what is needed to know which line is starting.
 class DialogueManager extends Info;
 
 struct SSpeaker

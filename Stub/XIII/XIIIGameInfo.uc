@@ -1,4 +1,4 @@
-// STUB di XIII.XIIIGameInfo. Queste funzioni esistono davvero li': Super deve passarci.
+// STUB of XIII.XIIIGameInfo. These functions really exist there: Super has to pass through them.
 class XIIIGameInfo extends GameInfo;
 
 var MapInfo MapInfo;

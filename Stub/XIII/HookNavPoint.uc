@@ -1,2 +1,2 @@
-// STUB di XIII.HookNavPoint (solo il nome).
+// STUB of XIII.HookNavPoint (name only).
 class HookNavPoint extends Keypoint;

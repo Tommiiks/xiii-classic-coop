@@ -1,2 +1,2 @@
-// STUB, vedi InternetLink.uc
+// STUB, see InternetLink.uc
 class UdpLink extends InternetLink;

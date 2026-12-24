@@ -1,4 +1,4 @@
-// STUB di XIII.MapInfo: solo cio' che Coop chiama.
+// STUB of XIII.MapInfo: only what Coop calls.
 class MapInfo extends Info;
 
 struct XIIIGoals

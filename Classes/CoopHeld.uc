@@ -1,16 +1,16 @@
 //=============================================================================
-// CoopHeld: l'ostaggio o il corpo che un giocatore porta, visto dall'altro. Il gioco lo disegna solo in soggettiva.
+// CoopHeld: the hostage or body a player carries, seen by the other. The game draws it only in first person.
 //=============================================================================
 class CoopHeld extends Actor;
 
 var Material Skin;
 var bool bCorpse;
 var XIIIPawn Source;
-var vector From;            // dov'era quando e' stato preso
-var bool bDrop;             // lo sta lasciando
+var vector From;            // where it was when it was picked up
+var bool bDrop;             // is dropping it
 var bool bTaken, bArm;
-var byte Doing;             // 1 presa, 2 attesa, 3 cammina, 4 rilascio
-var vector Hold;            // dove lo tiene il braccio in soggettiva, misurato nel gioco
+var byte Doing;             // 1 grab, 2 idle, 3 walking, 4 release
+var vector Hold;            // where the first-person arm holds it, measured in the game
 
 replication
 {
@@ -18,7 +18,7 @@ replication
         Skin, bCorpse, bDrop, Source, From;
 }
 
-// Chi muore esce dalla rete: ogni PC ha il suo cadavere, e quello dell'amico si riconosce dal posto.
+// The dead leave the network: each PC has its own corpse, and the guest's is recognised by its place.
 simulated function XIIIPawn Body()
 {
     local XIIIPawn P;
@@ -58,7 +58,7 @@ simulated event Tick(float DeltaTime)
     SetLocation(Owner.Location + (Hold >> R));
     SetRotation(R);
     Act();
-    // Il braccio di chi porta: solo quello. Gambe, spari e ricariche (canali fino a 14) restano quelli di sempre.
+    // The carrier's arm: only that. Legs, shots and reloads (channels up to 14) stay as always.
     if (!Mine() && Owner.Mesh != None)
     {
         Arm(Pawn(Owner), 1 - byte(bDrop));
@@ -73,7 +73,7 @@ simulated function Arm(Pawn P, float Alpha)
     P.AnimBlendParams(16, Alpha, 0.2, 0.2, 'X L Clavicle');
 }
 
-// Le stesse animazioni della soggettiva: presa, attesa, strattoni mentre si cammina, rilascio.
+// The same animations as in first person: grab, idle, tugging while walking, release.
 simulated function Act()
 {
     local byte Want;

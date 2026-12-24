@@ -1,4 +1,4 @@
-// STUB di GUI.GUIComponent: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of GUI.GUIComponent: only what Coop uses. In the game the real package is loaded.
 class GUIComponent extends GUI;
 
 var bool bNeverFocus, bHasFocus;

@@ -1,4 +1,4 @@
-// STUB di XIII.CWndOnTrigger: la vignetta di un CWndSFXTrigger.
+// STUB of XIII.CWndOnTrigger: the comic panel of a CWndSFXTrigger.
 class CWndOnTrigger extends CWndBase;
 
 var Actor Cam, Tar;

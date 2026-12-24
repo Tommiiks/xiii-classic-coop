@@ -1,4 +1,5 @@
 # Your relay address and shared key: never commit it.
+bridge.txt
 ponte.txt
 mod/
 *.zip

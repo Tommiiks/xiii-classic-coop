@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopSpot: un punto nel livello, per la telecamera delle vignette sul PC dell'amico.
+// CoopSpot: a point in the level, for the comic panel camera on the guest's PC.
 //=============================================================================
 class CoopSpot extends Info;
 

@@ -1,4 +1,4 @@
-// STUB di XIII.XIIIPlayerInteraction.
+// STUB of XIII.XIIIPlayerInteraction.
 class XIIIPlayerInteraction extends Interaction;
 
 var Actor TargetActor;

@@ -1,4 +1,4 @@
-// STUB di XIDPawn.JohanssonController. Le funzioni esistono davvero li': Super deve passarci.
+// STUB of XIDPawn.JohanssonController. The functions really exist there: Super has to pass through them.
 class JohanssonController extends AIController;
 
 function PathNode FindBestLineOfFire();

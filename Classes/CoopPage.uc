@@ -1,5 +1,5 @@
 //=============================================================================
-// CoopPage: tasti e controlli comuni alle pagine della co-op. Misure in unita' 640x480, come nel gioco.
+// CoopPage: buttons and controls shared by the co-op pages. Measured in 640x480 units, as in the game.
 //=============================================================================
 class CoopPage extends XIIIWindow;
 
@@ -51,7 +51,7 @@ function bool InternalOnKeyEvent(out byte Key, out byte State, float Delta)
     return Super.InternalOnKeyEvent(Key, State, Delta);
 }
 
-// Chiude il menu e cambia livello. Sosia e Seguito in co-op stanno fermi (il loro caricatore conta alla rovescia CheckIn).
+// Closes the menu and changes level. The author's other mods stay idle in co-op (their loader counts down CheckIn).
 function Go(string URL)
 {
     local PlayerController PC;
@@ -61,7 +61,7 @@ function Go(string URL)
     R = myRoot;
     if (!(URL ~= "MapMenu"))
         PC.Player.Console.SetPropertyText("CheckIn", "999999999");
-    Log("COOP: vado a" @ URL);
+    Log("COOP: going to" @ URL);
     PC.ResetInputs();
     R.CloseAll(True);
     R.GotoState('');

@@ -1,4 +1,4 @@
-// STUB di XIDInterf.XIIIComboControl: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of XIDInterf.XIIIComboControl: only what Coop uses. In the game the real package is loaded.
 class XIIIComboControl extends XIIIGUIBaseButton;
 
 var bool bArrows, bCalculateSize;

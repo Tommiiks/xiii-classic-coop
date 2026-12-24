@@ -1,4 +1,4 @@
-// STUB di XIII.CWndSFXTrigger: fa partire fino a quattro vignette di seguito. In realta' estende XIIITriggers, che in ordine alfabetico arriva dopo.
+// STUB of XIII.CWndSFXTrigger: starts up to four comic panels in a row. It really extends XIIITriggers, which comes later in alphabetical order.
 class CWndSFXTrigger extends Triggers;
 
 var Actor CamTarget[4];

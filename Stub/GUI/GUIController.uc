@@ -1,4 +1,4 @@
-// STUB di GUI.GUIController: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of GUI.GUIController: only what Coop uses. In the game the real package is loaded.
 class GUIController extends BaseGUIController;
 
 var GUIPage ActivePage;

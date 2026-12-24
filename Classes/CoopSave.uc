@@ -1,18 +1,18 @@
 //=============================================================================
-// CoopSave: progressi della co-op, sul PC di chi ospita (system\CoopSave.ini). I salvataggi in singolo sono altrove.
-// Chiave di un punto: "Mappa|N". N=0 arrivo nella missione, altrimenti il numero del checkpoint nel livello.
+// CoopSave: co-op progress, on the host's PC (system\CoopSave.ini). Single-player saves are elsewhere.
+// Key of a point: "Map|N". N=0 arrival in the mission, otherwise the number of the checkpoint in the level.
 //=============================================================================
 class CoopSave extends Object config(CoopSave);
 
-var config string Who;              // il tuo nome
-var config string Address;          // l'ultimo indirizzo a cui ti sei unito
+var config string Who;              // your name
+var config string Address;          // the last address you joined
 var config int Difficulty;
-var config byte InGame;             // 1 stai ospitando, 2 sei unito: se il gioco cade, il menu si riapre qui
-var config string Last;             // l'ultimo punto raggiunto
-var config string Next;             // da dove deve partire il livello che si sta per aprire
-var bool bIntro;                    // filmato iniziale gia' visto da quando il gioco e' aperto
-var config array<string> Points;    // Mappa|N|interruttore|salute|velocita'|obiettivi|arma in mano
-var config array<string> Kit;       // Mappa|N|classe|proprieta' (vedi CoopGameInfo.Keep)
+var config byte InGame;             // 1 you are hosting, 2 you have joined: if the game crashes, the menu reopens here
+var config string Last;             // the last point reached
+var config string Next;             // where the level about to open has to start from
+var bool bIntro;                    // opening video already seen since the game was started
+var config array<string> Points;    // Map|N|switch|health|speed|objectives|weapon in hand
+var config array<string> Kit;       // Map|N|class|properties (see CoopGameInfo.Keep)
 
 static function string Field(string S, int i)
 {

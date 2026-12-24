@@ -1,4 +1,4 @@
-// STUB di XIDInterf.XIIIEditCtrl: solo cio' che Coop usa. Nel gioco viene caricato il pacchetto vero.
+// STUB of XIDInterf.XIIIEditCtrl: only what Coop uses. In the game the real package is loaded.
 class XIIIEditCtrl extends XIIIGUIBaseButton;
 
 var string TitleText, AllowedCharSet;

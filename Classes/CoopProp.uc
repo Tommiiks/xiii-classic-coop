@@ -1,7 +1,7 @@
 //=============================================================================
-// CoopProp: copia, per l'amico, di un oggetto mobile che il suo gioco non sa ricreare (razzi, pezzi della
-// teleferica, faro del mirador): segnati "cancellabili" nella mappa, lo farebbero andare in crash.
-// Chi ospita continua a vedere e usare l'originale.
+// CoopProp: a copy, for the guest, of a moving object that their game cannot recreate (rockets, parts of the
+// cable car, the watchtower searchlight): marked "deletable" in the map, they would crash it.
+// The host keeps seeing and using the original.
 //=============================================================================
 class CoopProp extends Actor;
 
@@ -23,7 +23,7 @@ event Tick(float DeltaTime)
     bHidden = Src.bHidden;
 }
 
-// Solida solo dall'amico: da chi ospita c'e' gia' l'originale.
+// Solid only on the guest: the host already has the original.
 simulated event PostNetBeginPlay()
 {
     if (Level.NetMode != NM_Client)
@@ -32,7 +32,7 @@ simulated event PostNetBeginPlay()
     RefreshDisplaying();
 }
 
-// bUpdateSimulatedPosition: senza, il motore manda la posizione solo quando nasce, e il faro del mirador restava fermo.
+// bUpdateSimulatedPosition: without it the engine sends the position only on creation, and the watchtower searchlight did not move.
 defaultproperties
 {
     RemoteRole=ROLE_SimulatedProxy

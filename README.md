@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Experimental, work in progress.** Expect bugs, mostly on the guest's side. The current build compiles and has been tested only in part: see [Status](#status) before you install it.
 
-A mod for **XIII - Classic** (2003, Unreal Engine 2, [Steam app 1170760](https://store.steampowered.com/app/1170760/)) that lets two people play the **original single-player campaign together**: same 34 maps, same story, same enemies. No new levels and no replaced assets. It adds a *Campagna in due* page to the game's own Multiplayer menu: one player hosts, the other joins.
+A mod for **XIII - Classic** (2003, Unreal Engine 2, [Steam app 1170760](https://store.steampowered.com/app/1170760/)) that lets two people play the **original single-player campaign together**: same 34 maps, same story, same enemies. No new levels and no replaced assets. It adds a *Campaign for two* page to the game's own Multiplayer menu: one player hosts, the other joins.
 
 It does **not** work with the 2020 *XIII* remake, which is a different game.
 
@@ -13,7 +13,7 @@ It does **not** work with the 2020 *XIII* remake, which is a different game.
 - Both players see each other with weapons, animations, crouching, jumping, reloading and the grappling hook.
 - Your friend's name floats above them. When they are off screen, an arrow shows where they are and how far.
 - Press **H** to teleport to your friend, for example when a door closes between you. It is refused if either of you was hit in the last 5 seconds or is down.
-- Doors, switches, the cable car, hostages and carried bodies work for both players.
+- Doors, switches, zip lines, hostages and carried bodies work for both players.
 
 **Rules**
 - Friendly fire is on, at half damage.
@@ -55,7 +55,7 @@ Most tests run two copies of the game on the same PC and compare, object by obje
 - Some small cutscene gestures, and the effect of Johansson's syringe, appear only on the host's screen.
 - Doors do not wait for the second player: go through together or use **H**.
 - F5/F9 quick save and load are disabled in co-op on purpose.
-- The mod's own menus, messages, scripts and code comments are in **Italian**.
+- The mod's own menus and messages exist only in English, whatever language the game is set to.
 
 ## Install on Windows
 
@@ -63,17 +63,17 @@ You both need XIII - Classic from Steam and **exactly the same `Coop.u`**. Two b
 
 1. Start the game once, reach the menu, then close it.
 2. Download this repository (*Code > Download ZIP*) and extract it anywhere.
-3. Run `Windows\Installa.bat`. It finds the game through Steam, copies `Coop.u` into `system\` and changes a few lines in `XIII.ini`: menu, network speeds and timeout. The original is kept as `XIII.ini.prima-di-coop`.
+3. Run `Windows\Install.bat`. It finds the game through Steam, copies `Coop.u` into `system\` and changes a few lines in `XIII.ini`: menu, network speeds and timeout. The original is kept as `XIII.ini.before-coop`.
 4. Start the game from Steam as usual.
 
-To remove it, run `Windows\Disinstalla.bat`. The network settings stay changed: to undo those too, put `XIII.ini.prima-di-coop` back in place of `XIII.ini`.
+To remove it, run `Windows\Uninstall.bat`. The network settings stay changed: to undo those too, put `XIII.ini.before-coop` back in place of `XIII.ini`.
 
 ## Play
 
-Menu > **Multigiocatore** (Multiplayer) > **Campagna in due** (Campaign for two).
+Menu > **Multiplayer** > **Campaign for two**.
 
-- **Host:** enter a name, pick mission, checkpoint and difficulty, then press **OSPITA** (host). The level starts when your friend arrives. Press Enter to start alone; they can still join later.
-- **Guest:** enter a name and the address, then press **UNISCITI** (join). You wait on a black screen and enter automatically. After about 3 minutes without an answer you return to the menu.
+- **Host:** enter a name, pick mission, checkpoint and difficulty, then press **HOST**. The level starts when your friend arrives. Press Enter to start alone; they can still join later.
+- **Guest:** enter a name and the address, then press **JOIN**. You wait on a black screen and enter automatically. After about 3 minutes without an answer you return to the menu.
 
 The host's address is shown in the pause menu (Esc).
 
@@ -87,16 +87,16 @@ If Windows Firewall asks about XIII, the host has to allow it.
 
 ## macOS (untested)
 
-`Mac/Installa.sh` downloads Wine and, with SteamCMD and **your own Steam account**, the Windows version of the game. SteamCMD asks for the password itself; the script never reads it. The script needs a `Mac/mod` folder with `Coop.u` and a `ponte.txt` (see [the bridge](docs/BRIDGE.md)):
+`Mac/install.sh` downloads Wine and, with SteamCMD and **your own Steam account**, the Windows version of the game. SteamCMD asks for the password itself; the script never reads it. The script needs a `Mac/mod` folder with `Coop.u` and a `bridge.txt` (see [the bridge](docs/BRIDGE.md)):
 
 ```bash
-mkdir -p Mac/mod && cp Coop.u ponte.txt Mac/mod/
-bash Mac/Installa.sh
+mkdir -p Mac/mod && cp Coop.u bridge.txt Mac/mod/
+bash Mac/install.sh
 ```
 
 ## Build from source
 
-Put this repository in a folder named `Coop` inside the game folder (`...\XIII - Classic\Coop`) and run `compila.bat`. It uses the `UCC.exe` in the game's `system` folder, works in a temporary folder and writes only `Coop\Coop.u`.
+Put this repository in a folder named `Coop` inside the game folder (`...\XIII - Classic\Coop`) and run `build.bat`. It uses the `UCC.exe` in the game's `system` folder, works in a temporary folder and writes only `Coop\Coop.u`.
 
 Every compile produces a new package ID, so send the resulting `Coop.u` to your friend: a build of your own will not connect to theirs.
 
@@ -106,7 +106,7 @@ Every compile produces a new package ID, so send the resulting `Coop.u` to your 
 | `Stub/` | Declarations of the game classes the mod extends, needed only to compile |
 | `Coop.u` | The compiled current build |
 | `Windows/`, `Mac/` | Installers and the player side of the bridge |
-| `ponte.py`, `Accendi il ponte e gioca.bat` | The server side of the bridge, and the script that starts it |
+| `bridge.py`, `Start bridge and play.bat` | The server side of the bridge, and the script that starts it |
 | `docs/` | [How it works](docs/HOW-IT-WORKS.md) and [the bridge](docs/BRIDGE.md) |
 
 ## Reporting a bug
