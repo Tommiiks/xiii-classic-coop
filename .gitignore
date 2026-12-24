@@ -1,0 +1,5 @@
+# Your relay address and shared key: never commit it.
+ponte.txt
+mod/
+*.zip
+*.log
