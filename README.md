@@ -41,7 +41,8 @@ Last update: **24 December 2026**.
 | Host crash in the Johansson boss fight | Fixed, only 1 test run so far |
 | Guest's world freezing after loading | Fixed, not seen again in the 34-map tour |
 | Dialogue on the guest | Checked on 3 maps with the previous build: no lost lines, none stuck on screen |
-| Save, resume, map change, chairs, slow connection | **Not retested on the current build** |
+| Host and join from the menu, resume from a checkpoint, restart, leave | Checked on the current build, on one map |
+| Map change, chairs, slow connection | **Not retested on the current build** |
 | Real play over the internet | Done by two people with an older build. It was very buggy for the guest, and most of the recent work comes from that session |
 | Whole campaign from start to finish | Never done |
 | macOS (through Wine) | Installer written, **never tried on a real Mac** |
@@ -55,7 +56,7 @@ Most tests run two copies of the game on the same PC and compare, object by obje
 - Some small cutscene gestures, and the effect of Johansson's syringe, appear only on the host's screen.
 - Doors do not wait for the second player: go through together or use **H**.
 - F5/F9 quick save and load are disabled in co-op on purpose.
-- The mod's own menus and messages exist only in English, whatever language the game is set to.
+- The mod's own menus and messages exist only in English, whatever language the game is set to. Their layout has not been checked on screen yet: some lines may not fit.
 
 ## Install on Windows
 
